@@ -222,6 +222,12 @@ resource "google_compute_instance" "test" {
     subnetwork = google_compute_subnetwork.hub.id
   }
 
+  shielded_instance_config {
+    enable_secure_boot          = true
+    enable_vtpm                 = true
+    enable_integrity_monitoring = true
+  }
+
   metadata_startup_script = <<-EOT
     #!/bin/bash
     apt-get update -y

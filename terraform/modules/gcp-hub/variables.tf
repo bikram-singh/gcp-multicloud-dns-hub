@@ -79,6 +79,30 @@ variable "enable_dnssec" {
   default     = false
 }
 
+variable "existing_public_zone_name" {
+  description = "Name of an existing public Cloud DNS zone for the domain. Use this instead of create_public_zone when the zone already exists."
+  type        = string
+  default     = ""
+}
+
+variable "public_zone_project" {
+  description = "Project that holds the existing public zone. Defaults to project_id. Ignored when create_public_zone is true."
+  type        = string
+  default     = null
+}
+
+variable "public_records" {
+  description = <<-EOT
+    Public A records for the split-horizon demo (name relative to the domain => IPv4).
+    Only created when a public zone is created here or existing_public_zone_name is set.
+    The default uses 203.0.113.10, a documentation-only address (RFC 5737).
+  EOT
+  type        = map(string)
+  default = {
+    "app1.gcp" = "203.0.113.10"
+  }
+}
+
 variable "create_test_vm" {
   description = "Create a small VM (no public IP) for running dig tests."
   type        = bool

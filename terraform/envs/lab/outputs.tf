@@ -3,13 +3,22 @@ output "gcp_private_zone" {
 }
 
 output "public_zone_name_servers" {
-  value = module.gcp_hub.public_zone_name_servers
+  description = "Set these as the nameservers at your registrar (empty when no public zone is created here)."
+  value       = module.gcp_hub.public_zone_name_servers
 }
 
 output "inbound_forwarder_lookup_command" {
   value = module.gcp_hub.inbound_forwarder_lookup_command
 }
 
-output "test_vm_ssh_command" {
+output "hub_test_vm_ssh_command" {
   value = module.gcp_hub.test_vm_ssh_command
+}
+
+output "spoke_test_vm_ssh_commands" {
+  value = { for k, s in module.spoke : k => s.test_vm_ssh_command }
+}
+
+output "spoke_peering_zones" {
+  value = { for k, s in module.spoke : k => s.peering_zones }
 }

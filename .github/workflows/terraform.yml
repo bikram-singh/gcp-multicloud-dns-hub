@@ -1,0 +1,96 @@
+name: terraform
+
+on:
+  pull_request:
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform.yml"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to run"
+        type: choice
+        options:
+          - plan
+          - apply
+          - destroy
+        default: plan
+
+permissions:
+  contents: read
+  id-token: write # needed for keyless auth to GCP (Workload Identity Federation)
+
+concurrency:
+  group: terraform-lab
+  cancel-in-progress: false
+
+env:
+  TF_DIR: terraform/envs/lab
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_TF_SA }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      # backend.tf and terraform.tfvars are git-ignored, so CI rebuilds them from repo variables.
+      - name: Write backend config and tfvars
+        working-directory: ${{ env.TF_DIR }}
+        env:
+          STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TFVARS_LAB: ${{ vars.TFVARS_LAB }}
+        run: |
+          cat > backend.tf <<EOF
+          terraform {
+            backend "gcs" {
+              bucket = "${STATE_BUCKET}"
+              prefix = "multicloud-dns-hub/lab"
+            }
+          }
+          EOF
+          printf '%s\n' "${TFVARS_LAB}" > terraform.tfvars
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+        working-directory: terraform
+
+      - name: Init
+        run: terraform init -input=false
+        working-directory: ${{ env.TF_DIR }}
+
+      - name: Validate
+        run: terraform validate
+        working-directory: ${{ env.TF_DIR }}
+
+      - name: Plan
+        if: github.event_name == 'pull_request' || inputs.action == 'plan' || inputs.action == 'apply'
+        working-directory: ${{ env.TF_DIR }}
+        run: |
+          terraform plan -input=false -no-color -out=tfplan | tee plan.txt
+          {
+            echo '### Terraform plan'
+            echo '```'
+            tail -n 80 plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Apply and destroy only run on main, and only when started by hand.
+      - name: Apply
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'apply' && github.ref == 'refs/heads/main'
+        working-directory: ${{ env.TF_DIR }}
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Destroy
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy' && github.ref == 'refs/heads/main'
+        working-directory: ${{ env.TF_DIR }}
+        run: terraform destroy -input=false -auto-approve

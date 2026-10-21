@@ -1,10 +1,24 @@
 # Copy to terraform.tfvars (git-ignored) and edit.
 project_id = "your-gcp-project-id"
 
-# Keep false if a public zone for gcpcloudhub.in already exists in this project.
-create_public_zone = false
+# --- Public zone for gcpcloudhub.in (pick ONE option, see docs/public-zone-and-domain.md) ---
 
-# Added later, once the other environments exist (Phases 3 to 5):
+# Option A: no public zone yet in this project, create one here.
+# create_public_zone = true
+
+# Option B: a public zone for the domain already exists somewhere.
+# existing_public_zone_name = "gcpcloudhub-in"
+# public_zone_project       = "project-that-holds-the-zone"
+
+# Option C (default): skip the public zone and split-horizon records for now.
+
+# --- Spokes (defaults shown) ---
+# spokes = {
+#   prod = { subnet_cidr = "10.10.10.0/24" }
+#   dev  = { subnet_cidr = "10.10.20.0/24" }
+# }
+
+# --- Added later, once the other environments exist ---
 # forwarding_zones = {
 #   aws = {
 #     dns_name   = "aws.gcpcloudhub.in."
