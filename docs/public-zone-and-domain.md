@@ -2,9 +2,11 @@
 
 The public zone is what makes the split-horizon demo possible: the same name returns a private IP inside the VPCs and a different answer on the internet.
 
-`gcpcloudhub.in` is hosted at Hostinger, so the apex domain stays there. Only the subdomain `gcp.gcpcloudhub.in` is delegated to Cloud DNS. Nothing else at Hostinger changes and nothing needs migrating.
+> **Hostinger limitation:** the Hostinger DNS editor offers no NS record type, so the subdomain delegation below cannot be done there (Hostinger support confirmed it is not supported). To get public resolution, move the whole domain to Cloud DNS as described in [public-dns-migration.md](public-dns-migration.md). The lab itself works without it: query the public zone's name servers directly for the split-horizon demo.
 
-## Recommended: delegate only `gcp.gcpcloudhub.in`
+`gcpcloudhub.in` is hosted at Hostinger. The steps below are the subdomain-delegation route, which works at any DNS provider that can add NS records for a subdomain (Hostinger cannot).
+
+## Delegate only `gcp.gcpcloudhub.in` (needs a provider that allows subdomain NS records)
 
 **1. Turn it on in `terraform.tfvars`**
 

@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored).
+project_id = "your-stable-project-id"
+
+# Leave empty until the lab is deployed. Then paste the lab's `public_zone_name_servers` output here.
+# Empty it again before destroying the lab.
+# gcp_delegation_nameservers = [
+#   "ns-cloud-d1.googledomains.com.",
+#   "ns-cloud-d2.googledomains.com.",
+#   "ns-cloud-d3.googledomains.com.",
+#   "ns-cloud-d4.googledomains.com.",
+# ]

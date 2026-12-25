@@ -1,0 +1,10 @@
+# Keep this state in a bucket: the zone is permanent, and a lost local state would need imports.
+# Create the bucket once:
+#   gcloud storage buckets create gs://<PROJECT_ID>-domain-tfstate --location=asia-south1 --uniform-bucket-level-access
+#   gcloud storage buckets update gs://<PROJECT_ID>-domain-tfstate --versioning
+terraform {
+  backend "gcs" {
+    bucket = "<PROJECT_ID>-domain-tfstate"
+    prefix = "domain"
+  }
+}
