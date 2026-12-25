@@ -30,6 +30,7 @@ module "gcp_hub" {
   create_test_vm = var.create_test_vm
   enable_nat     = var.enable_nat
 
+  # The on-prem zone is forwarded to a small proxy VM in the hub (lab-only, see modules/onprem-sim/proxy.tf).
   # The on-prem zone is added automatically when the on-prem simulation is enabled.
   # AWS and Azure zones are added through var.forwarding_zones once those servers exist.
   forwarding_zones = merge(
@@ -37,7 +38,7 @@ module "gcp_hub" {
     var.enable_onprem ? {
       onprem = {
         dns_name   = "onprem.${var.domain}."
-        target_ips = [var.onprem_dns_ip]
+        target_ips = [var.onprem_proxy_ip]
       }
     } : {}
   )
@@ -92,6 +93,9 @@ module "onprem" {
   domain     = var.domain
 
   hub_network_id       = module.gcp_hub.network_id
+  hub_network_name     = module.gcp_hub.network_name
+  hub_subnet_id        = module.gcp_hub.subnet_id
+  proxy_ip             = var.onprem_proxy_ip
   hub_dns_forwarder_ip = var.hub_dns_forwarder_ip
   dns_vm_ip            = var.onprem_dns_ip
   vpn_tunnels          = var.onprem_vpn_tunnels

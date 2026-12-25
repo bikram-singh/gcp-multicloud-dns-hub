@@ -16,3 +16,8 @@ output "vpn_status_command" {
   description = "Shows whether the VPN tunnels are established."
   value       = "gcloud compute vpn-tunnels list --project=${var.project_id} --format='table(name,status,detailedStatus)'"
 }
+
+output "proxy_ssh_command" {
+  description = "SSH into the hub DNS proxy VM through IAP."
+  value       = "gcloud compute ssh hub-dns-proxy --project=${var.project_id} --zone=${var.zone} --tunnel-through-iap"
+}

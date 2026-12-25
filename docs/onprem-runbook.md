@@ -58,3 +58,17 @@ terraform apply -var enable_onprem=false
 ```
 
 This also removes the `fwd-onprem` forwarding zone.
+
+## Lab note: why there is a DNS proxy VM in the hub
+
+The simulated on-prem is itself a Google Cloud VPC. Every VPC has a built-in return
+path for `35.199.192.0/19` (the Cloud DNS forwarding source range) that points at its
+own Cloud DNS, so BIND's replies never enter the VPN tunnel. Observed symptom: queries
+reach BIND and BIND answers (visible with `tcpdump`), but the hub gets `SERVFAIL`.
+
+A real data center, AWS or Azure does not have this built-in path, so those forward
+directly to their DNS servers. For the simulation, the hub forwarding zone `fwd-onprem`
+targets a small proxy VM (`hub-dns-proxy`, `10.10.0.60`) inside the hub VPC. The proxy
+forwards `onprem.gcpcloudhub.in` to BIND over the VPN using its own `10.10.x.x` source.
+
+Query path: VM -> hub Cloud DNS -> `fwd-onprem` -> `hub-dns-proxy` -> VPN -> `onprem-dns`.

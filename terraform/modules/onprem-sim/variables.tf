@@ -97,3 +97,19 @@ variable "cloud_dns_source_range" {
   type        = string
   default     = "35.199.192.0/19"
 }
+
+variable "hub_network_name" {
+  description = "Name of the hub VPC (output network_name of the gcp-hub module)."
+  type        = string
+}
+
+variable "hub_subnet_id" {
+  description = "ID of the hub subnet where the DNS proxy VM is placed."
+  type        = string
+}
+
+variable "proxy_ip" {
+  description = "Fixed IP of the hub DNS proxy VM. Must be free inside the hub subnet and match onprem_proxy_ip in the lab env."
+  type        = string
+  default     = "10.10.0.60"
+}

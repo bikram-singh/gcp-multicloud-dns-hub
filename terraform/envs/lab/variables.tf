@@ -146,3 +146,9 @@ variable "hub_dns_forwarder_ip" {
   type        = string
   default     = "10.10.0.3"
 }
+
+variable "onprem_proxy_ip" {
+  description = "Fixed IP of the hub DNS proxy VM used to reach the simulated on-prem (lab-only). Must be free in the hub subnet."
+  type        = string
+  default     = "10.10.0.60"
+}

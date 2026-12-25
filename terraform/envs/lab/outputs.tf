@@ -30,3 +30,8 @@ output "onprem_ssh_command" {
 output "onprem_vpn_status_command" {
   value = var.enable_onprem ? module.onprem[0].vpn_status_command : ""
 }
+
+output "onprem_proxy_ssh_command" {
+  description = "SSH into the hub DNS proxy VM."
+  value       = var.enable_onprem ? module.onprem[0].proxy_ssh_command : ""
+}

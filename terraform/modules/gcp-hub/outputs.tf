@@ -27,3 +27,8 @@ output "test_vm_ssh_command" {
   description = "SSH into the test VM through IAP."
   value       = var.create_test_vm ? "gcloud compute ssh dns-test-gcp --project=${var.project_id} --zone=${var.zone} --tunnel-through-iap" : ""
 }
+
+output "subnet_id" {
+  description = "Hub subnet ID."
+  value       = google_compute_subnetwork.hub.id
+}
