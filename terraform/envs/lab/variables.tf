@@ -120,3 +120,29 @@ variable "forwarding_zones" {
   }))
   default = {}
 }
+
+# --- Simulated on-prem (BIND9 VM + HA VPN) ---------------------------------
+
+variable "enable_onprem" {
+  description = "Build the simulated on-prem network, DNS server and HA VPN. The VPN bills by the hour: destroy after each session."
+  type        = bool
+  default     = false
+}
+
+variable "onprem_dns_ip" {
+  description = "Internal IP of the on-prem BIND9 server (the hub forwards onprem.<domain> here)."
+  type        = string
+  default     = "10.40.1.10"
+}
+
+variable "onprem_vpn_tunnels" {
+  description = "VPN tunnels per side: 1 (cheaper) or 2 (full HA, failover demo)."
+  type        = number
+  default     = 1
+}
+
+variable "hub_dns_forwarder_ip" {
+  description = "Inbound DNS forwarder IP in the hub subnet. Check with: gcloud compute addresses list --filter='purpose=DNS_RESOLVER'."
+  type        = string
+  default     = "10.10.0.3"
+}

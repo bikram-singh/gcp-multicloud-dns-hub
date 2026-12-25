@@ -20,7 +20,11 @@ project_id = "your-gcp-project-id"
 #   dev  = { subnet_cidr = "10.10.20.0/24" }
 # }
 
-# --- Added later, once the other environments exist ---
+# --- Simulated on-prem (BIND9 VM + HA VPN with BGP). The VPN bills by the hour. ---
+# enable_onprem      = true
+# onprem_vpn_tunnels = 1   # 2 for the full HA setup
+
+# --- Added later, once the other environments exist (on-prem is added automatically) ---
 # forwarding_zones = {
 #   aws = {
 #     dns_name   = "aws.gcpcloudhub.in."
@@ -29,9 +33,5 @@ project_id = "your-gcp-project-id"
 #   azure = {
 #     dns_name   = "azure.gcpcloudhub.in."
 #     target_ips = ["10.30.1.10"]
-#   }
-#   onprem = {
-#     dns_name   = "onprem.gcpcloudhub.in."
-#     target_ips = ["10.40.1.10"]
 #   }
 # }

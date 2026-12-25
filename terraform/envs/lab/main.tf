@@ -30,8 +30,17 @@ module "gcp_hub" {
   create_test_vm = var.create_test_vm
   enable_nat     = var.enable_nat
 
-  # Filled in later, once the AWS, Azure and on-prem DNS servers exist.
-  forwarding_zones = var.forwarding_zones
+  # The on-prem zone is added automatically when the on-prem simulation is enabled.
+  # AWS and Azure zones are added through var.forwarding_zones once those servers exist.
+  forwarding_zones = merge(
+    var.forwarding_zones,
+    var.enable_onprem ? {
+      onprem = {
+        dns_name   = "onprem.${var.domain}."
+        target_ips = [var.onprem_dns_ip]
+      }
+    } : {}
+  )
 }
 
 # ---------------------------------------------------------------------------
@@ -66,6 +75,26 @@ module "response_policy" {
   project_id  = var.project_id
   network_ids = concat([module.gcp_hub.network_id], [for s in module.spoke : s.network_id])
   rules       = var.response_policy_rules
+
+  depends_on = [module.gcp_hub]
+}
+
+# ---------------------------------------------------------------------------
+# Simulated on-prem: own VPC, BIND9 DNS server, HA VPN with BGP to the hub
+# ---------------------------------------------------------------------------
+module "onprem" {
+  count  = var.enable_onprem ? 1 : 0
+  source = "../../modules/onprem-sim"
+
+  project_id = var.project_id
+  region     = var.region
+  zone       = var.zone
+  domain     = var.domain
+
+  hub_network_id       = module.gcp_hub.network_id
+  hub_dns_forwarder_ip = var.hub_dns_forwarder_ip
+  dns_vm_ip            = var.onprem_dns_ip
+  vpn_tunnels          = var.onprem_vpn_tunnels
 
   depends_on = [module.gcp_hub]
 }

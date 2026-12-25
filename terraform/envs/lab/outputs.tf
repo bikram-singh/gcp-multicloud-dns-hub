@@ -22,3 +22,11 @@ output "spoke_test_vm_ssh_commands" {
 output "spoke_peering_zones" {
   value = { for k, s in module.spoke : k => s.peering_zones }
 }
+
+output "onprem_ssh_command" {
+  value = var.enable_onprem ? module.onprem[0].ssh_command : ""
+}
+
+output "onprem_vpn_status_command" {
+  value = var.enable_onprem ? module.onprem[0].vpn_status_command : ""
+}

@@ -30,7 +30,3 @@ credentials*.json
 .vscode/
 .idea/
 .DS_Store
-
-# Office files
-~$*
-SS.docx

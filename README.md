@@ -2,7 +2,7 @@
 
 Unified DNS across GCP, AWS, Azure and on-prem using Cloud DNS as the central hub. Terraform, GitHub Actions, split-horizon DNS, hands-on lab.
 
-> **Status:** work in progress. The GCP side (hub, spokes with DNS peering, split-horizon, response policy, CI) is built. AWS, Azure and on-prem are added later.
+> **Status:** work in progress. The GCP side (hub, spokes with DNS peering, split-horizon, response policy, CI, public domain on Cloud DNS) is built and tested. The on-prem simulation is built; AWS and Azure are added next.
 
 ## The problem
 
@@ -79,7 +79,7 @@ flowchart LR
         └── lab/                     # root module that wires everything together
 ```
 
-More modules are added per phase: `aws-spoke`, `azure-spoke`, `onprem-sim`, `vpn`.
+The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP) is built. `aws-spoke` and `azure-spoke` come next.
 
 ## Roadmap
 
@@ -93,7 +93,7 @@ More modules are added per phase: `aws-spoke`, `azure-spoke`, `onprem-sim`, `vpn
 | 2e | CI/CD with GitHub Actions and Workload Identity Federation | Built |
 | 3 | AWS spoke | Planned |
 | 4 | Azure spoke | Planned |
-| 5 | On-prem simulation (BIND9) | Planned |
+| 5 | On-prem simulation (BIND9 + HA VPN), see [docs/onprem-runbook.md](docs/onprem-runbook.md) | Built, testing |
 | 6 | VPN connectivity | Planned |
 | 7 | 4x4 resolution test matrix | Planned |
 | 8 | Failure testing (VPN down) | Planned |
