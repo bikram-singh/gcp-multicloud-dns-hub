@@ -99,6 +99,12 @@ More modules are added per phase: `aws-spoke`, `azure-spoke`, `onprem-sim`, `vpn
 | 8 | Failure testing (VPN down) | Planned |
 | 9 | Teardown | Planned |
 
+## Design notes
+
+- **DNS peering, not VPC peering, for the spokes.** VPC Network Peering does not change name resolution, and Google documents that outbound DNS forwarding cannot traverse a VPC Network Peering connection. That is why the spokes use DNS peering zones.
+- **The on-prem simulation will connect over HA VPN.** Because forwarding cannot cross VPC peering, the simulated on-prem network (BIND9) joins the hub through HA VPN with BGP, the same way AWS and Azure will. The hub's Cloud Router must advertise `35.199.192.0/19` (Cloud DNS's forwarding source range) so replies from the remote DNS server find their way back.
+- **The apex domain stays where it is.** `gcpcloudhub.in` is hosted at Hostinger. Only `gcp.gcpcloudhub.in` is delegated to a Cloud DNS public zone, which is what the split-horizon demo needs. See [docs/public-zone-and-domain.md](docs/public-zone-and-domain.md).
+
 ## Quick start (GCP side)
 
 Prerequisites: Terraform 1.6 or newer, the `gcloud` CLI, and a GCP project with billing enabled.

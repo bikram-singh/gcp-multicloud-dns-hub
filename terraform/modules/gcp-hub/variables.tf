@@ -79,6 +79,16 @@ variable "enable_dnssec" {
   default     = false
 }
 
+variable "public_zone_domain" {
+  description = <<-EOT
+    Domain of the public zone. Leave empty to use the base domain.
+    Set it to a subdomain such as gcp.gcpcloudhub.in when the parent domain's DNS stays at another
+    provider (for example Hostinger) and only that subdomain is delegated to Cloud DNS.
+  EOT
+  type        = string
+  default     = ""
+}
+
 variable "existing_public_zone_name" {
   description = "Name of an existing public Cloud DNS zone for the domain. Use this instead of create_public_zone when the zone already exists."
   type        = string

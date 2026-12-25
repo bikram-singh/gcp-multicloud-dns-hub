@@ -21,6 +21,7 @@ module "gcp_hub" {
   domain     = var.domain
 
   create_public_zone        = var.create_public_zone
+  public_zone_domain        = var.public_zone_domain
   existing_public_zone_name = var.existing_public_zone_name
   public_zone_project       = var.public_zone_project
   public_records            = var.public_records

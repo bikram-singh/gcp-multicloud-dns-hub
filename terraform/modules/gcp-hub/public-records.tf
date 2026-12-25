@@ -4,6 +4,7 @@
 # (from the public zone). Never put private IPs in the public zone.
 # ---------------------------------------------------------------------------
 locals {
+  public_zone_domain    = var.public_zone_domain != "" ? var.public_zone_domain : var.domain
   manage_public_records = var.create_public_zone || var.existing_public_zone_name != ""
   public_zone_name      = var.create_public_zone ? google_dns_managed_zone.public[0].name : var.existing_public_zone_name
   public_zone_project   = var.create_public_zone ? var.project_id : coalesce(var.public_zone_project, var.project_id)

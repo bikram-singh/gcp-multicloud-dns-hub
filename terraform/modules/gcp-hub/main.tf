@@ -186,11 +186,11 @@ resource "google_dns_managed_zone" "public" {
   count = var.create_public_zone ? 1 : 0
 
   project    = var.project_id
-  name       = replace(var.domain, ".", "-")
-  dns_name   = "${var.domain}."
+  name       = replace(local.public_zone_domain, ".", "-")
+  dns_name   = "${local.public_zone_domain}."
   visibility = "public"
 
-  description = "Public zone for ${var.domain}"
+  description = "Public zone for ${local.public_zone_domain}"
 
   dnssec_config {
     state = var.enable_dnssec ? "on" : "off"

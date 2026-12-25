@@ -32,6 +32,12 @@ variable "create_public_zone" {
   default     = false
 }
 
+variable "public_zone_domain" {
+  description = "Domain of the public zone. Leave empty for the base domain, or set a subdomain such as gcp.gcpcloudhub.in to delegate only that subdomain."
+  type        = string
+  default     = ""
+}
+
 variable "existing_public_zone_name" {
   description = "Name of an existing public zone for the domain (used instead of creating one)."
   type        = string

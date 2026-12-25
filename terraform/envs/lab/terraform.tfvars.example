@@ -1,16 +1,18 @@
 # Copy to terraform.tfvars (git-ignored) and edit.
 project_id = "your-gcp-project-id"
 
-# --- Public zone for gcpcloudhub.in (pick ONE option, see docs/public-zone-and-domain.md) ---
+# --- Public zone for the split-horizon demo (pick ONE option, see docs/public-zone-and-domain.md) ---
 
-# Option A: no public zone yet in this project, create one here.
+# Option A (recommended): DNS for gcpcloudhub.in stays at Hostinger. Only the subdomain
+# gcp.gcpcloudhub.in is delegated to a Cloud DNS public zone.
 # create_public_zone = true
+# public_zone_domain = "gcp.gcpcloudhub.in"
 
-# Option B: a public zone for the domain already exists somewhere.
-# existing_public_zone_name = "gcpcloudhub-in"
+# Option B: a public zone already exists in Cloud DNS.
+# existing_public_zone_name = "gcp-gcpcloudhub-in"
 # public_zone_project       = "project-that-holds-the-zone"
 
-# Option C (default): skip the public zone and split-horizon records for now.
+# Option C (default): skip the public zone and the split-horizon records for now.
 
 # --- Spokes (defaults shown) ---
 # spokes = {
