@@ -97,3 +97,19 @@ variable "cloud_dns_source_range" {
   type        = string
   default     = "35.199.192.0/19"
 }
+
+variable "hub_ha_vpn_gateway_id" {
+  description = "ID of the existing hub HA VPN gateway (the default quota allows only 2 gateways per region, so it is shared with the on-prem VPN)."
+  type        = string
+}
+
+variable "hub_ha_vpn_gateway_ips" {
+  description = "Public IPs of the hub HA VPN gateway interfaces (index 0 and 1)."
+  type        = list(string)
+}
+
+variable "hub_vpn_interface" {
+  description = "Hub gateway interface used for AWS. The on-prem tunnel uses interface 0."
+  type        = number
+  default     = 1
+}

@@ -1,5 +1,6 @@
-# Site-to-Site VPN between the AWS virtual private gateway and a new HA VPN gateway
-# in the hub. One tunnel (AWS tunnel 1) is used with BGP. AWS tunnel 2 stays unused
+# Site-to-Site VPN between the AWS virtual private gateway and the hub HA VPN gateway
+# (interface 1; the on-prem tunnel uses interface 0). A third gateway would exceed the
+# default quota of 2 HA VPN gateways per region. One tunnel (AWS tunnel 1) is used with BGP. AWS tunnel 2 stays unused
 # to keep the lab cheap, so the AWS console shows it as down. That is expected.
 
 resource "random_password" "psk" {
@@ -27,7 +28,7 @@ resource "aws_vpn_gateway_route_propagation" "this" {
 
 resource "aws_customer_gateway" "hub" {
   bgp_asn    = var.hub_asn
-  ip_address = google_compute_ha_vpn_gateway.hub_aws.vpn_interfaces[0].ip_address
+  ip_address = var.hub_ha_vpn_gateway_ips[var.hub_vpn_interface]
   type       = "ipsec.1"
 
   tags = { Name = "gcp-hub-cgw" }
@@ -47,13 +48,6 @@ resource "aws_vpn_connection" "hub" {
 }
 
 # --- GCP side --------------------------------------------------------------
-resource "google_compute_ha_vpn_gateway" "hub_aws" {
-  project = var.project_id
-  name    = "hub-ha-vpn-aws"
-  region  = var.region
-  network = var.hub_network_id
-}
-
 resource "google_compute_external_vpn_gateway" "aws" {
   project         = var.project_id
   name            = "aws-vpn-gateway"
@@ -88,8 +82,8 @@ resource "google_compute_vpn_tunnel" "aws" {
   project                         = var.project_id
   name                            = "hub-to-aws-0"
   region                          = var.region
-  vpn_gateway                     = google_compute_ha_vpn_gateway.hub_aws.id
-  vpn_gateway_interface           = 0
+  vpn_gateway                     = var.hub_ha_vpn_gateway_id
+  vpn_gateway_interface           = var.hub_vpn_interface
   peer_external_gateway           = google_compute_external_vpn_gateway.aws.id
   peer_external_gateway_interface = 0
   shared_secret                   = local.psk

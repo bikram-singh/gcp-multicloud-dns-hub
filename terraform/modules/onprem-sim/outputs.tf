@@ -21,3 +21,13 @@ output "proxy_ssh_command" {
   description = "SSH into the hub DNS proxy VM through IAP."
   value       = "gcloud compute ssh hub-dns-proxy --project=${var.project_id} --zone=${var.zone} --tunnel-through-iap"
 }
+
+output "hub_ha_vpn_gateway_id" {
+  description = "ID of the hub HA VPN gateway (shared with the AWS VPN)."
+  value       = google_compute_ha_vpn_gateway.hub.id
+}
+
+output "hub_ha_vpn_gateway_ips" {
+  description = "Public IPs of the hub HA VPN gateway interfaces."
+  value       = [for i in google_compute_ha_vpn_gateway.hub.vpn_interfaces : i.ip_address]
+}

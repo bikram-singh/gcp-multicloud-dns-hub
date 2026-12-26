@@ -4,7 +4,7 @@
 |---|---|
 | VPC | `aws-spoke-vpc`, `10.20.0.0/16`, one subnet `10.20.1.0/24` in `ap-south-1a` |
 | `aws-dns` | t3.micro, Ubuntu 24.04, BIND9 at `10.20.1.10`, authoritative for `aws.gcpcloudhub.in` (`web` = 10.20.1.20, `api` = 10.20.1.21) |
-| VPN | AWS virtual private gateway (ASN 64512) to a new hub HA VPN gateway `hub-ha-vpn-aws` and router `hub-vpn-router-aws` (ASN 64516), BGP over `169.254.20.0/30` |
+| VPN | AWS virtual private gateway (ASN 64512) to the existing hub HA VPN gateway `hub-ha-vpn` (interface 1, shared with on-prem because the default quota is 2 HA VPN gateways per region) and a new router `hub-vpn-router-aws` (ASN 64516), BGP over `169.254.20.0/30` |
 | Hub forwarding zone | `fwd-aws` sends `aws.gcpcloudhub.in` to `10.20.1.10` |
 | Access | Session Manager (EC2 console, Connect). No SSH port is opened |
 
@@ -46,3 +46,8 @@ From the AWS server (Session Manager): `dig +short app1.gcp.gcpcloudhub.in` retu
 
 `terraform apply -var enable_aws=false` removes the AWS resources and the AWS-side VPN on the GCP side.
 Delete the IAM user and its access key in the AWS console when the lab ends.
+
+## Known blockers seen in the lab
+
+- **Free plan blocks VPN gateways.** `ec2:CreateVpnGateway` failed with an explicit deny from a service control policy on a Free plan account. Upgrading to the Paid plan (credits are kept) lifts it.
+- **GCP quota.** The default limit is 2 HA VPN gateways per region, so the AWS VPN shares the hub gateway used by on-prem (`enable_aws` needs `enable_onprem`).

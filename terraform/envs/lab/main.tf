@@ -142,5 +142,21 @@ module "aws" {
   dns_vm_ip            = var.aws_dns_ip
   aws_az               = "${var.aws_region}a"
 
+  # The default quota is 2 HA VPN gateways per region, so AWS shares the hub gateway
+  # that the on-prem module creates (AWS uses interface 1, on-prem uses interface 0).
+  hub_ha_vpn_gateway_id  = try(module.onprem[0].hub_ha_vpn_gateway_id, "")
+  hub_ha_vpn_gateway_ips = try(module.onprem[0].hub_ha_vpn_gateway_ips, ["", ""])
+
   depends_on = [module.gcp_hub]
+}
+
+resource "terraform_data" "aws_needs_onprem" {
+  count = var.enable_aws && !var.enable_onprem ? 1 : 0
+
+  lifecycle {
+    precondition {
+      condition     = false
+      error_message = "enable_aws needs enable_onprem = true, because both VPNs share the hub HA VPN gateway (quota: 2 gateways per region)."
+    }
+  }
 }
