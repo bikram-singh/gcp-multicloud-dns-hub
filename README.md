@@ -23,7 +23,7 @@
 
 ---
 
-*A hands-on answer to a real interview question: **how do you manage DNS across GCP, AWS, Azure and an on-prem data center, with one common DNS?** Cloud DNS in GCP is the hub. Every environment asks it, and it knows who owns which name. Everything is built with Terraform on real clouds, tested from every side, and proved with screenshots.*
+*How do you manage DNS across GCP, AWS, Azure and an on-prem data center, with one common DNS? Cloud DNS in GCP is the hub. Every environment asks it, and it knows who owns which name. Everything is built with Terraform on real clouds, tested from every side, and proved with screenshots.*
 
 ---
 
