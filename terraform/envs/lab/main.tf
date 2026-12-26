@@ -3,6 +3,23 @@ provider "google" {
   region  = var.region
 }
 
+# The AWS provider is configured from the AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
+# environment variables. With enable_aws = false it skips credential checks, so the lab
+# still plans and applies without AWS access.
+provider "aws" {
+  region = var.aws_region
+
+  skip_credentials_validation = !var.enable_aws
+  skip_requesting_account_id  = !var.enable_aws
+  skip_metadata_api_check     = !var.enable_aws
+
+  default_tags {
+    tags = {
+      Project = "gcp-multicloud-dns-hub"
+    }
+  }
+}
+
 locals {
   # Domains the hub is authoritative for or forwards. Every spoke peers these to the hub,
   # so adding AWS, Azure or on-prem forwarding zones later needs no spoke changes.
@@ -39,6 +56,12 @@ module "gcp_hub" {
       onprem = {
         dns_name   = "onprem.${var.domain}."
         target_ips = [var.onprem_proxy_ip]
+      }
+    } : {},
+    var.enable_aws ? {
+      aws = {
+        dns_name   = "aws.${var.domain}."
+        target_ips = [var.aws_dns_ip]
       }
     } : {}
   )
@@ -99,6 +122,25 @@ module "onprem" {
   hub_dns_forwarder_ip = var.hub_dns_forwarder_ip
   dns_vm_ip            = var.onprem_dns_ip
   vpn_tunnels          = var.onprem_vpn_tunnels
+
+  depends_on = [module.gcp_hub]
+}
+
+# ---------------------------------------------------------------------------
+# AWS spoke: VPC, BIND9 server and Site-to-Site VPN with BGP to the hub
+# ---------------------------------------------------------------------------
+module "aws" {
+  count  = var.enable_aws ? 1 : 0
+  source = "../../modules/aws-spoke"
+
+  project_id = var.project_id
+  region     = var.region
+  domain     = var.domain
+
+  hub_network_id       = module.gcp_hub.network_id
+  hub_dns_forwarder_ip = var.hub_dns_forwarder_ip
+  dns_vm_ip            = var.aws_dns_ip
+  aws_az               = "${var.aws_region}a"
 
   depends_on = [module.gcp_hub]
 }

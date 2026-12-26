@@ -35,3 +35,12 @@ output "onprem_proxy_ssh_command" {
   description = "SSH into the hub DNS proxy VM."
   value       = var.enable_onprem ? module.onprem[0].proxy_ssh_command : ""
 }
+
+output "aws_instance_id" {
+  description = "AWS DNS server instance ID (connect with Session Manager in the EC2 console)."
+  value       = var.enable_aws ? module.aws[0].instance_id : ""
+}
+
+output "aws_vpn_status_command" {
+  value = var.enable_aws ? module.aws[0].vpn_status_command : ""
+}

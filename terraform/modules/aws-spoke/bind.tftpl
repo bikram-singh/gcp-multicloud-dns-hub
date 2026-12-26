@@ -1,0 +1,45 @@
+#!/bin/bash
+# Installs BIND9 and configures it as the AWS DNS server for ${aws_domain}.
+for i in 1 2 3 4 5 6; do
+  apt-get update -y && apt-get install -y bind9 bind9-dnsutils && break
+  sleep 20
+done
+
+cat > /etc/bind/named.conf.options <<'CONF'
+options {
+  directory "/var/cache/bind";
+  listen-on { any; };
+  listen-on-v6 { none; };
+  allow-query { any; };
+  recursion yes;
+  allow-recursion { 127.0.0.1; 10.0.0.0/8; 35.199.192.0/19; };
+  forwarders { 169.254.169.253; };
+  dnssec-validation no;
+};
+CONF
+
+cat > /etc/bind/named.conf.local <<'CONF'
+zone "${aws_domain}" {
+  type master;
+  file "/etc/bind/db.aws";
+};
+%{ for d in forward_domains ~}
+zone "${d}" {
+  type forward;
+  forward only;
+  forwarders { ${hub_forwarder_ip}; };
+};
+%{ endfor ~}
+CONF
+
+cat > /etc/bind/db.aws <<'ZONE'
+$TTL 300
+@   IN SOA ns1.${aws_domain}. admin.${aws_domain}. ( 1 3600 600 86400 300 )
+@   IN NS  ns1.${aws_domain}.
+ns1 IN A   ${dns_vm_ip}
+%{ for name, ip in records ~}
+${name} IN A ${ip}
+%{ endfor ~}
+ZONE
+
+named-checkconf && systemctl enable --now named && systemctl restart named

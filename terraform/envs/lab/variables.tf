@@ -152,3 +152,20 @@ variable "onprem_proxy_ip" {
   type        = string
   default     = "10.10.0.60"
 }
+
+variable "enable_aws" {
+  description = "Build the AWS spoke (VPC, BIND9 server, VPN). Needs AWS credentials in the environment."
+  type        = bool
+  default     = false
+}
+
+variable "aws_region" {
+  type    = string
+  default = "ap-south-1"
+}
+
+variable "aws_dns_ip" {
+  description = "Fixed private IP of the AWS BIND9 server."
+  type        = string
+  default     = "10.20.1.10"
+}

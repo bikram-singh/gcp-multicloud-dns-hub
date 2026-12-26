@@ -34,3 +34,7 @@ credentials*.json
 # Office files (local screenshot document)
 ~$*
 SS.docx
+
+# Never commit credentials or archives
+*accessKeys*.csv
+*.zip
