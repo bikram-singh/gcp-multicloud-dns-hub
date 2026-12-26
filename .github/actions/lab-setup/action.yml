@@ -37,20 +37,6 @@ runs:
         workload_identity_provider: ${{ inputs.gcp_wif_provider }}
         service_account: ${{ inputs.gcp_service_account }}
 
-    # TEMPORARY debug step: prints the identity claims of this run (no secrets) to compare with the cloud trust rules.
-    - name: Show OIDC claims (debug)
-      shell: bash
-      run: |
-        tok=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | python3 -c 'import sys,json; print(json.load(sys.stdin)["value"])')
-        python3 - "$tok" <<'PY'
-        import sys, json, base64
-        p = sys.argv[1].split(".")[1]
-        p += "=" * (-len(p) % 4)
-        c = json.loads(base64.urlsafe_b64decode(p))
-        for k in ("iss", "aud", "sub", "repository", "ref", "environment", "event_name", "job_workflow_ref"):
-            print(k, "=", c.get(k))
-        PY
-
     - uses: aws-actions/configure-aws-credentials@v4
       with:
         role-to-assume: ${{ inputs.aws_role_arn }}
@@ -84,6 +70,7 @@ runs:
         }
         TF
         printf '%s\n' "$TFVARS" > terraform.tfvars
+        terraform fmt terraform.tfvars >/dev/null
 
     - name: Init
       shell: bash
