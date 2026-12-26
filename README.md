@@ -2,7 +2,7 @@
 
 Unified DNS across GCP, AWS, Azure and on-prem using Cloud DNS as the central hub. Terraform, GitHub Actions, split-horizon DNS, hands-on lab.
 
-> **Status:** work in progress. Built and tested: the GCP hub and spokes (DNS peering, split-horizon, response policy, CI, public domain on Cloud DNS), the on-prem simulation and the AWS spoke, each over HA VPN with BGP. Azure is next.
+> **Status:** work in progress. Built and tested: the GCP hub and spokes (DNS peering, split-horizon, response policy, CI, public domain on Cloud DNS), the on-prem simulation, the AWS spoke and the Azure spoke, each over HA VPN with BGP. Next: the full 4x4 test, the tunnel-failure test and teardown.
 
 ## The problem
 
@@ -20,7 +20,7 @@ One hub, with each environment authoritative for its own subdomain. Cloud DNS in
 | GCP spoke-prod | 10.10.10.0/24 | none (peers to hub) | Cloud DNS peering |
 | GCP spoke-dev | 10.10.20.0/24 | none (peers to hub) | Cloud DNS peering |
 | AWS | 10.20.0.0/16 | `aws.gcpcloudhub.in` | BIND9 on an EC2 instance (10.20.1.10) |
-| Azure (planned) | 10.30.0.0/16 | `azure.gcpcloudhub.in` | DNS server VM |
+| Azure | 10.30.0.0/16 | `azure.gcpcloudhub.in` | BIND9 on an Ubuntu VM (10.30.1.10) |
 | On-prem (simulated) | 10.40.1.0/24 | `onprem.gcpcloudhub.in` | BIND9 VM (10.40.1.10) |
 
 **Rule:** private zones are created at the subdomain level, never at the apex `gcpcloudhub.in`. An apex private zone would shadow the public domain inside the VPCs.
@@ -59,7 +59,7 @@ One hub, with each environment authoritative for its own subdomain. Cloud DNS in
         └── lab/                     # root module that wires everything together
 ```
 
-The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP, hub DNS proxy) and `aws-spoke` (VPC, BIND9, Site-to-Site VPN) are built; `azure-spoke` (VNet, BIND9, VPN gateway with BGP) is built and being tested. Screenshots of each environment are in `docs/snapshots/`.
+The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP, hub DNS proxy) and `aws-spoke` (VPC, BIND9, Site-to-Site VPN) are built; `azure-spoke` (VNet, BIND9, VPN gateway with BGP) are built and tested. Screenshots of each environment are in `docs/snapshots/`.
 
 ## Roadmap
 
@@ -72,9 +72,9 @@ The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP, hub DNS proxy) and `aws
 | 2d | Response policy and query logging | Built |
 | 2e | CI/CD with GitHub Actions and Workload Identity Federation | Built |
 | 3 | AWS spoke (see [docs/aws-runbook.md](docs/aws-runbook.md)) | Built and tested |
-| 4 | Azure spoke (see [docs/azure-runbook.md](docs/azure-runbook.md)) | Built, testing |
+| 4 | Azure spoke (see [docs/azure-runbook.md](docs/azure-runbook.md)) | Built and tested |
 | 5 | On-prem simulation (BIND9 + HA VPN), see [docs/onprem-runbook.md](docs/onprem-runbook.md) | Built and tested |
-| 6 | VPN connectivity (HA VPN with BGP) | Done for on-prem and AWS, Azure planned |
+| 6 | VPN connectivity (HA VPN with BGP) | Done for on-prem, AWS and Azure |
 | 7 | 4x4 resolution test matrix | Planned |
 | 8 | Failure testing (VPN down) | Planned |
 | 9 | Teardown | Planned |

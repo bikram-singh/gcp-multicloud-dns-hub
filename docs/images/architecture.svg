@@ -48,7 +48,7 @@
   <text x="322" y="328" font-size="13.5" font-weight="700" fill="#1f2937">Outbound forwarding zones</text>
   <text x="322" y="349" font-size="12.5" fill="#374151">fwd-onprem:  onprem.  →  10.10.0.60 (proxy)</text>
   <text x="322" y="369" font-size="12.5" fill="#374151">fwd-aws:  aws.  →  10.20.1.10</text>
-  <text x="322" y="389" font-size="12.5" fill="#9ca3af">fwd-azure:  azure.  →  planned</text>
+  <text x="322" y="389" font-size="12.5" fill="#374151">fwd-azure:  azure.  →  10.30.1.10</text>
 
   <rect x="310" y="424" width="400" height="52" rx="6" fill="#e8f0fe" stroke="#9db8ef"/>
   <text x="322" y="446" font-size="13.5" font-weight="700" fill="#1f2937">Response policy + DNS query logging</text>
@@ -60,7 +60,7 @@
 
   <rect x="310" y="548" width="400" height="100" rx="6" fill="#dbe7fd" stroke="#4c7bd9" stroke-width="1.5"/>
   <text x="322" y="570" font-size="13.5" font-weight="700" fill="#1f2937">hub-ha-vpn  (HA VPN gateway + Cloud Routers)</text>
-  <text x="322" y="591" font-size="12.5" fill="#374151">interface 0 to on-prem, interface 1 to AWS</text>
+  <text x="322" y="591" font-size="12.5" fill="#374151">interface 0 to on-prem and Azure, interface 1 to AWS</text>
   <text x="322" y="611" font-size="12.5" fill="#374151">advertises 10.10.0.0/24 and 35.199.192.0/19</text>
   <text x="322" y="631" font-size="12.5" fill="#374151">(the range Cloud DNS forwards from)</text>
 
@@ -69,11 +69,11 @@
   <line x1="765" y1="175" x2="765" y2="670" stroke="#111827" stroke-width="3.5"/>
   <line x1="765" y1="175" x2="918" y2="175" stroke="#111827" stroke-width="3.5"/>
   <line x1="765" y1="465" x2="918" y2="465" stroke="#111827" stroke-width="3.5"/>
-  <line x1="765" y1="670" x2="918" y2="670" stroke="#6b7280" stroke-width="3.5" stroke-dasharray="9 6"/>
+  <line x1="765" y1="670" x2="918" y2="670" stroke="#111827" stroke-width="3.5"/>
   <circle cx="765" cy="598" r="5" fill="#111827"/>
   <circle cx="765" cy="175" r="5" fill="#111827"/>
   <circle cx="765" cy="465" r="5" fill="#111827"/>
-  <circle cx="765" cy="670" r="5" fill="#6b7280"/>
+  <circle cx="765" cy="670" r="5" fill="#111827"/>
 
   <text x="775" y="125" font-size="12" font-weight="700" fill="#111827">IPsec IKEv2 + BGP</text>
   <text x="775" y="141" font-size="12" fill="#374151">interface 1</text>
@@ -83,8 +83,9 @@
   <text x="775" y="431" font-size="12" fill="#374151">interface 0</text>
   <text x="775" y="447" font-size="12" fill="#374151">AS 64514 to 64515</text>
 
-  <text x="775" y="635" font-size="12" font-weight="700" fill="#6b7280">planned</text>
-  <text x="775" y="651" font-size="12" fill="#6b7280">VPN + BGP</text>
+  <text x="775" y="622" font-size="12" font-weight="700" fill="#111827">IPsec IKEv2 + BGP</text>
+  <text x="775" y="638" font-size="12" fill="#374151">interface 0</text>
+  <text x="775" y="654" font-size="12" fill="#374151">AS 64518 to 65010</text>
 
   <!-- AWS -->
   <rect x="900" y="95" width="470" height="250" rx="14" fill="#fff4e5" stroke="#e8912d" stroke-width="2"/>
@@ -113,12 +114,18 @@
   <text x="920" y="512" font-size="12.5" fill="#374151">Authoritative for onprem.gcpcloudhub.in</text>
   <text x="920" y="532" font-size="12.5" fill="#374151">Forwards gcp. aws. azure. to the hub, 10.10.0.3</text>
 
-  <!-- Azure planned -->
-  <rect x="900" y="585" width="470" height="170" rx="14" fill="#f5f5f5" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="10 6"/>
-  <text x="920" y="612" font-size="16" font-weight="700" fill="#6b7280">Azure  10.30.0.0/16  (planned)</text>
-  <text x="920" y="645" font-size="12.5" fill="#6b7280">VPN gateway with BGP to the hub</text>
-  <text x="920" y="665" font-size="12.5" fill="#6b7280">DNS server VM, authoritative for azure.gcpcloudhub.in</text>
-  <text x="920" y="685" font-size="12.5" fill="#6b7280">Forwards gcp. aws. onprem. to the hub, 10.10.0.3</text>
+  <!-- Azure -->
+  <rect x="900" y="585" width="470" height="170" rx="14" fill="#e8f2fb" stroke="#0078d4" stroke-width="2"/>
+  <text x="920" y="612" font-size="16" font-weight="700" fill="#005a9e">Azure  10.30.0.0/16  (centralindia)</text>
+  <rect x="1130" y="625" width="220" height="62" rx="8" fill="#fff" stroke="#0078d4" stroke-width="1.5"/>
+  <text x="1142" y="646" font-size="13.5" font-weight="700" fill="#1f2937">azure-dns  (VM, BIND9)</text>
+  <text x="1142" y="664" font-size="12.5" fill="#374151">10.30.1.10</text>
+  <text x="1142" y="680" font-size="12.5" fill="#374151">web .20, api .21</text>
+  <text x="920" y="645" font-size="12.5" fill="#374151">VPN gateway VpnGw1AZ</text>
+  <text x="920" y="665" font-size="12.5" fill="#374151">Authoritative for</text>
+  <text x="920" y="682" font-size="12.5" fill="#374151">azure.gcpcloudhub.in</text>
+  <text x="920" y="712" font-size="12.5" fill="#374151">Forwards gcp. aws. onprem. to the hub, 10.10.0.3</text>
+  <text x="920" y="732" font-size="12.5" fill="#374151">Access by az run-command, no inbound from internet</text>
 
   <!-- Public DNS -->
   <rect x="30" y="705" width="720" height="150" rx="12" fill="#f7f0fb" stroke="#8e5bb5" stroke-width="2"/>
@@ -133,7 +140,5 @@
   <rect x="900" y="775" width="470" height="80" rx="10" fill="#ffffff" stroke="#d1d5db"/>
   <line x1="920" y1="800" x2="970" y2="800" stroke="#111827" stroke-width="3.5"/>
   <text x="982" y="804" font-size="12.5" fill="#374151">built and tested</text>
-  <line x1="1110" y1="800" x2="1160" y2="800" stroke="#6b7280" stroke-width="3.5" stroke-dasharray="9 6"/>
-  <text x="1172" y="804" font-size="12.5" fill="#374151">planned</text>
-  <text x="920" y="830" font-size="12" fill="#6b7280">github.com/bikram-singh/gcp-multicloud-dns-hub</text>
+    <text x="920" y="830" font-size="12" fill="#6b7280">github.com/bikram-singh/gcp-multicloud-dns-hub</text>
 </svg>
