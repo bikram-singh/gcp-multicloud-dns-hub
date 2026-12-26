@@ -175,4 +175,9 @@ resource "azurerm_linux_virtual_machine" "dns" {
     app_vm           = "azure-dns"
     app_note         = "Azure VM in a VNet, reached over a VPN gateway"
   }))
+
+  # Azure flips this platform setting by itself, which would show as a pointless change on every plan.
+  lifecycle {
+    ignore_changes = [vm_agent_platform_updates_enabled]
+  }
 }

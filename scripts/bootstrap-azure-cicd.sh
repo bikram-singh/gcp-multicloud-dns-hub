@@ -64,6 +64,17 @@ ensure_identity id-tf-dns-lab-apply Contributor
 ensure_federated id-tf-dns-lab-apply github-environment "repo:${GITHUB_REPO}:environment:${ENVIRONMENT}"
 ensure_federated id-tf-dns-lab-apply github-environment-id "repo:${SUBJECT_ID}:environment:${ENVIRONMENT}"
 
+echo ">> Custom role dns-lab-vpn-key-reader (lets the plan identity read VPN shared keys, nothing else)"
+if [ -z "$(az role definition list --name dns-lab-vpn-key-reader --query "[0].name" -o tsv)" ]; then
+  az role definition create --output none --role-definition "{\"Name\":\"dns-lab-vpn-key-reader\",\"Description\":\"Read VPN connection shared keys (lab CI plan)\",\"Actions\":[\"Microsoft.Network/connections/sharedKey/*\"],\"AssignableScopes\":[\"/subscriptions/${SUB_ID}\"]}"
+  sleep 20
+fi
+PLAN_PRINCIPAL="$(az identity show --resource-group "${RG}" --name id-tf-dns-lab-plan --query principalId -o tsv)"
+if [ -z "$(az role assignment list --assignee "${PLAN_PRINCIPAL}" --role dns-lab-vpn-key-reader --scope "/subscriptions/${SUB_ID}" --query "[0].id" -o tsv)" ]; then
+  az role assignment create --assignee-object-id "${PLAN_PRINCIPAL}" --assignee-principal-type ServicePrincipal \
+    --role dns-lab-vpn-key-reader --scope "/subscriptions/${SUB_ID}" --output none
+fi
+
 PLAN_CLIENT="$(az identity show --resource-group "${RG}" --name id-tf-dns-lab-plan --query clientId -o tsv)"
 APPLY_CLIENT="$(az identity show --resource-group "${RG}" --name id-tf-dns-lab-apply --query clientId -o tsv)"
 
