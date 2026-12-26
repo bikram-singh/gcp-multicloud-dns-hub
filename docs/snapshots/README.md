@@ -28,3 +28,5 @@ Azure console shots show the Azure side of the link. The GCP console shots are t
 | `06-gcp-dns-zones.png` | Forwarding zone `fwd-azure` next to the other forwarding zones |
 
 Single tunnel per gateway is a lab simplification. Production uses two.
+
+| `aws/08-aws-matrix-test.png` | 4x4 matrix, asked from the AWS server: all six names (gcp, onprem, aws, azure) resolve correctly |
