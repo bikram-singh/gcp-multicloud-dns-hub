@@ -30,3 +30,10 @@ Azure console shots show the Azure side of the link. The GCP console shots are t
 Single tunnel per gateway is a lab simplification. Production uses two.
 
 | `aws/08-aws-matrix-test.png` | 4x4 matrix, asked from the AWS server: all six names (gcp, onprem, aws, azure) resolve correctly |
+
+## Failure test (docs/snapshots/failure-test)
+
+| File | What it shows |
+|---|---|
+| `01-bgp-off-azure-names-fail.png` | BGP to Azure switched off: tunnel still up, azure names fail, other names fine |
+| `02-bgp-on-restored.png` | BGP back on: all names resolve again |
