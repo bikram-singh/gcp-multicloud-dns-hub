@@ -6,11 +6,15 @@
 # Safe to run again.
 # Run it in AWS CloudShell (the >_ icon in the AWS console top bar). No keys needed there.
 #
-# Usage: bash scripts/bootstrap-aws-cicd.sh [github-owner/repo]
+# GitHub now puts permanent numeric IDs into the token subject (repo:owner@OWNER_ID/repo@REPO_ID:...).
+# The trust rules below accept both that form and the older plain form.
+#
+# Usage: bash scripts/bootstrap-aws-cicd.sh [github-owner/repo] [owner@OWNER_ID/repo@REPO_ID]
 
 set -euo pipefail
 
 GITHUB_REPO="${1:-bikram-singh/gcp-multicloud-dns-hub}"
+SUBJECT_ID="${2:-bikram-singh@144786290/gcp-multicloud-dns-hub@1415888852}"
 ENVIRONMENT="lab-apply"
 ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
 OIDC_ARN="arn:aws:iam::${ACCOUNT_ID}:oidc-provider/token.actions.githubusercontent.com"
@@ -44,7 +48,9 @@ PLAN_TRUST="$(cat <<JSON
       "StringEquals": {"token.actions.githubusercontent.com:aud": "sts.amazonaws.com"},
       "StringLike": {"token.actions.githubusercontent.com:sub": [
         "repo:${GITHUB_REPO}:pull_request",
-        "repo:${GITHUB_REPO}:ref:refs/heads/main"
+        "repo:${GITHUB_REPO}:ref:refs/heads/main",
+        "repo:${SUBJECT_ID}:pull_request",
+        "repo:${SUBJECT_ID}:ref:refs/heads/main"
       ]}
     }
   }]
@@ -62,7 +68,10 @@ APPLY_TRUST="$(cat <<JSON
     "Condition": {
       "StringEquals": {
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:${GITHUB_REPO}:environment:${ENVIRONMENT}"
+        "token.actions.githubusercontent.com:sub": [
+          "repo:${GITHUB_REPO}:environment:${ENVIRONMENT}",
+          "repo:${SUBJECT_ID}:environment:${ENVIRONMENT}"
+        ]
       }
     }
   }]
