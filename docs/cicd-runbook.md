@@ -8,7 +8,7 @@ GitHub Actions runs Terraform against all three clouds without any stored passwo
 |---|---|---|---|
 | GCP | Workload Identity pool `github`, provider `github-oidc` | service account `tf-dns-lab-plan` (Viewer) | service account `tf-dns-lab` |
 | AWS | IAM OIDC provider for `token.actions.githubusercontent.com` | role `tf-dns-lab-plan` (ReadOnlyAccess) | role `tf-dns-lab-apply` (PowerUser, plus IAM for one named role) |
-| Azure | Entra app with federated credentials | app `tf-dns-lab-plan` (Reader) | app `tf-dns-lab-apply` (Contributor) |
+| Azure | Managed identity with federated credentials | `id-tf-dns-lab-plan` (Reader + a small role that reads VPN shared keys) | `id-tf-dns-lab-apply` (Contributor) |
 
 - **Pull request:** the `plan` job runs with the read-only identities and prints a summary of what would change. It cannot change anything.
 - **Manual run, action `plan`:** same as above, on demand.
@@ -37,4 +37,12 @@ GitHub Actions runs Terraform against all three clouds without any stored passwo
 
 ## Cleanup when the lab ends
 
-Delete the three bootstrap identities: the GCP service accounts and pool, the AWS roles and OIDC provider, and the two Entra apps. Remove the GitHub secrets.
+Delete the three bootstrap identities: the GCP service accounts and pool, the AWS roles and OIDC provider, and the resource group `rg-cicd-identities` (holds the two Azure managed identities; also delete the custom role `dns-lab-vpn-key-reader`). Remove the GitHub secrets.
+
+## Lessons from the first runs
+
+- GitHub now puts permanent numeric IDs in the token subject, for example `repo:OWNER@OWNERID/REPO@REPOID:ref:refs/heads/main`. AWS and Azure match the subject exactly, so the bootstrap scripts trust both the plain and the numeric form. GCP checks the repository attribute and is not affected.
+- Azure uses managed identities, not Entra app registrations. They live in the Azure resource layer, so they work even where the directory blocks app creation (personal accounts, security defaults).
+- The read-only Azure identity needs one extra role to read a VPN connection's shared key. Without it the plan fails with a misleading HTTP 500.
+- A plan run takes about a minute. It prints only a summary of resource actions, never raw output, because the repository is public.
+
