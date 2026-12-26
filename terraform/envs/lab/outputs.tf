@@ -44,3 +44,16 @@ output "aws_instance_id" {
 output "aws_vpn_status_command" {
   value = var.enable_aws ? module.aws[0].vpn_status_command : ""
 }
+
+output "azure_vm_name" {
+  description = "Azure DNS server VM name (run commands on it with az vm run-command invoke)."
+  value       = var.enable_azure ? module.azure[0].vm_name : ""
+}
+
+output "azure_resource_group" {
+  value = var.enable_azure ? module.azure[0].resource_group : ""
+}
+
+output "azure_vpn_status_command" {
+  value = var.enable_azure ? module.azure[0].vpn_status_command : ""
+}

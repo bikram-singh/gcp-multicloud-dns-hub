@@ -35,3 +35,8 @@ project_id = "your-gcp-project-id"
 #     target_ips = ["10.30.1.10"]
 #   }
 # }
+
+# --- Azure spoke (BIND9 VM + VPN gateway with BGP). The VPN gateway bills by the hour. ---
+# Needs enable_onprem = true. Log in first with: az login --use-device-code
+# enable_azure          = true
+# azure_subscription_id = "00000000-0000-0000-0000-000000000000"

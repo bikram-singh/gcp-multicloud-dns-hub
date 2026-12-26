@@ -59,7 +59,7 @@ One hub, with each environment authoritative for its own subdomain. Cloud DNS in
         └── lab/                     # root module that wires everything together
 ```
 
-The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP, hub DNS proxy) and `aws-spoke` (VPC, BIND9, Site-to-Site VPN) are built; `azure-spoke` comes next. Screenshots of each environment are in `docs/snapshots/`.
+The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP, hub DNS proxy) and `aws-spoke` (VPC, BIND9, Site-to-Site VPN) are built; `azure-spoke` (VNet, BIND9, VPN gateway with BGP) is built and being tested. Screenshots of each environment are in `docs/snapshots/`.
 
 ## Roadmap
 
@@ -72,7 +72,7 @@ The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP, hub DNS proxy) and `aws
 | 2d | Response policy and query logging | Built |
 | 2e | CI/CD with GitHub Actions and Workload Identity Federation | Built |
 | 3 | AWS spoke (see [docs/aws-runbook.md](docs/aws-runbook.md)) | Built and tested |
-| 4 | Azure spoke | Planned |
+| 4 | Azure spoke (see [docs/azure-runbook.md](docs/azure-runbook.md)) | Built, testing |
 | 5 | On-prem simulation (BIND9 + HA VPN), see [docs/onprem-runbook.md](docs/onprem-runbook.md) | Built and tested |
 | 6 | VPN connectivity (HA VPN with BGP) | Done for on-prem and AWS, Azure planned |
 | 7 | 4x4 resolution test matrix | Planned |

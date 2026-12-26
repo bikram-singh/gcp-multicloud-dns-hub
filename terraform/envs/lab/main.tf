@@ -20,6 +20,20 @@ provider "aws" {
   }
 }
 
+# The Azure provider uses your "az login" session when enable_azure = true.
+# With enable_azure = false it is given unused placeholder credentials, so plan and apply
+# work without any Azure login.
+provider "azurerm" {
+  features {}
+
+  subscription_id            = var.enable_azure ? var.azure_subscription_id : "00000000-0000-0000-0000-000000000000"
+  skip_provider_registration = !var.enable_azure
+
+  tenant_id     = var.enable_azure ? null : "00000000-0000-0000-0000-000000000000"
+  client_id     = var.enable_azure ? null : "00000000-0000-0000-0000-000000000000"
+  client_secret = var.enable_azure ? null : "unused"
+}
+
 locals {
   # Domains the hub is authoritative for or forwards. Every spoke peers these to the hub,
   # so adding AWS, Azure or on-prem forwarding zones later needs no spoke changes.
@@ -62,6 +76,12 @@ module "gcp_hub" {
       aws = {
         dns_name   = "aws.${var.domain}."
         target_ips = [var.aws_dns_ip]
+      }
+    } : {},
+    var.enable_azure ? {
+      azure = {
+        dns_name   = "azure.${var.domain}."
+        target_ips = [var.azure_dns_ip]
       }
     } : {}
   )
@@ -157,6 +177,46 @@ resource "terraform_data" "aws_needs_onprem" {
     precondition {
       condition     = var.enable_onprem
       error_message = "enable_aws needs enable_onprem = true, because both VPNs share the hub HA VPN gateway (quota: 2 gateways per region)."
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# Azure spoke: VNet, BIND9 VM and VPN gateway with BGP to the hub
+# ---------------------------------------------------------------------------
+module "azure" {
+  count  = var.enable_azure ? 1 : 0
+  source = "../../modules/azure-spoke"
+
+  project_id = var.project_id
+  region     = var.region
+  domain     = var.domain
+
+  hub_network_id       = module.gcp_hub.network_id
+  hub_dns_forwarder_ip = var.hub_dns_forwarder_ip
+  dns_vm_ip            = var.azure_dns_ip
+  location             = var.azure_location
+  vm_size              = var.azure_vm_size
+
+  # Shares the hub HA VPN gateway with on-prem (Azure and on-prem both use interface 0,
+  # with different peer IPs; AWS uses interface 1).
+  hub_ha_vpn_gateway_id  = try(module.onprem[0].hub_ha_vpn_gateway_id, "")
+  hub_ha_vpn_gateway_ips = try(module.onprem[0].hub_ha_vpn_gateway_ips, ["", ""])
+
+  depends_on = [module.gcp_hub]
+}
+
+resource "terraform_data" "azure_checks" {
+  count = var.enable_azure ? 1 : 0
+
+  lifecycle {
+    precondition {
+      condition     = var.enable_onprem
+      error_message = "enable_azure needs enable_onprem = true, because the VPNs share the hub HA VPN gateway (quota: 2 gateways per region)."
+    }
+    precondition {
+      condition     = var.azure_subscription_id != ""
+      error_message = "Set azure_subscription_id when enable_azure = true."
     }
   }
 }

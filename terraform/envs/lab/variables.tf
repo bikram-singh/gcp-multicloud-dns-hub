@@ -169,3 +169,33 @@ variable "aws_dns_ip" {
   type        = string
   default     = "10.20.1.10"
 }
+
+variable "enable_azure" {
+  description = "Build the Azure spoke (VNet, BIND9 VM, VPN gateway with BGP). Needs enable_onprem = true because the VPNs share the hub gateway. The Azure VPN gateway bills by the hour."
+  type        = bool
+  default     = false
+}
+
+variable "azure_subscription_id" {
+  description = "Azure subscription ID (a GUID, not a secret). Only needed when enable_azure = true."
+  type        = string
+  default     = ""
+}
+
+variable "azure_location" {
+  description = "Azure region. Must support availability zones."
+  type        = string
+  default     = "centralindia"
+}
+
+variable "azure_dns_ip" {
+  description = "Private IP of the Azure BIND9 server. The hub forwards azure.<domain> here."
+  type        = string
+  default     = "10.30.1.10"
+}
+
+variable "azure_vm_size" {
+  description = "VM size of the Azure DNS server. Try Standard_B2s if Standard_B1s is not available in the region."
+  type        = string
+  default     = "Standard_B1s"
+}
