@@ -2,7 +2,7 @@
 
 Unified DNS across GCP, AWS, Azure and on-prem using Cloud DNS as the central hub. Terraform, GitHub Actions, split-horizon DNS, hands-on lab.
 
-> **Status:** work in progress. The GCP side (hub, spokes with DNS peering, split-horizon, response policy, CI, public domain on Cloud DNS) is built and tested. The on-prem simulation is built and tested; the AWS spoke is being built, Azure comes next.
+> **Status:** work in progress. Built and tested: the GCP hub and spokes (DNS peering, split-horizon, response policy, CI, public domain on Cloud DNS), the on-prem simulation and the AWS spoke, each over HA VPN with BGP. Azure is next.
 
 ## The problem
 
@@ -12,36 +12,16 @@ Workloads run in GCP, AWS, Azure and on-prem. Each has its own DNS system, yet a
 
 One hub, with each environment authoritative for its own subdomain. Cloud DNS in GCP is the hub: it forwards queries out to the other environments and exposes inbound resolver IPs so they can query GCP. GCP spoke VPCs hold no records at all and resolve everything through the hub using DNS peering.
 
-```mermaid
-flowchart LR
-  subgraph GCP["GCP (10.10.0.0/16)"]
-    direction TB
-    HUB["Hub VPC<br/>private zone: gcp.gcpcloudhub.in<br/>inbound policy + forwarding zones"]
-    SP["spoke-prod"] -->|DNS peering| HUB
-    SD["spoke-dev"] -->|DNS peering| HUB
-  end
-  subgraph AWS["AWS (10.20.0.0/16)"]
-    R53["Route 53 private zone<br/>aws.gcpcloudhub.in"]
-  end
-  subgraph AZ["Azure (10.30.0.0/16)"]
-    AZD["Azure Private DNS<br/>azure.gcpcloudhub.in"]
-  end
-  subgraph OP["On-prem (simulated, 10.40.0.0/16)"]
-    BIND["BIND9<br/>onprem.gcpcloudhub.in"]
-  end
-  HUB <-->|"VPN + DNS forwarding"| R53
-  HUB <-->|"VPN + DNS forwarding"| AZD
-  HUB <-->|"VPN or peering + DNS forwarding"| BIND
-```
+![Architecture: Cloud DNS as the hub for GCP, AWS, Azure and on-prem](docs/images/architecture.png)
 
 | Environment | Network | Private zone | DNS server |
 |---|---|---|---|
 | GCP hub | 10.10.0.0/24 | `gcp.gcpcloudhub.in` | Cloud DNS |
 | GCP spoke-prod | 10.10.10.0/24 | none (peers to hub) | Cloud DNS peering |
 | GCP spoke-dev | 10.10.20.0/24 | none (peers to hub) | Cloud DNS peering |
-| AWS | 10.20.0.0/16 | `aws.gcpcloudhub.in` | Route 53 private zone (+ BIND VM or Resolver endpoints) |
-| Azure | 10.30.0.0/16 | `azure.gcpcloudhub.in` | Azure Private DNS (+ CoreDNS VM or Private Resolver) |
-| On-prem (simulated) | 10.40.0.0/16 | `onprem.gcpcloudhub.in` | BIND9 VM |
+| AWS | 10.20.0.0/16 | `aws.gcpcloudhub.in` | BIND9 on an EC2 instance (10.20.1.10) |
+| Azure (planned) | 10.30.0.0/16 | `azure.gcpcloudhub.in` | DNS server VM |
+| On-prem (simulated) | 10.40.1.0/24 | `onprem.gcpcloudhub.in` | BIND9 VM (10.40.1.10) |
 
 **Rule:** private zones are created at the subdomain level, never at the apex `gcpcloudhub.in`. An apex private zone would shadow the public domain inside the VPCs.
 
@@ -79,7 +59,7 @@ flowchart LR
         └── lab/                     # root module that wires everything together
 ```
 
-The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP) is built. `aws-spoke` (VPC, BIND9, Site-to-Site VPN) is built; `azure-spoke` comes next. See `docs/aws-runbook.md`.
+The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP, hub DNS proxy) and `aws-spoke` (VPC, BIND9, Site-to-Site VPN) are built; `azure-spoke` comes next. Screenshots of each environment are in `docs/snapshots/`.
 
 ## Roadmap
 
@@ -91,10 +71,10 @@ The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP) is built. `aws-spoke` (
 | 2c | Public zone, delegation, split-horizon | Built, needs domain setup |
 | 2d | Response policy and query logging | Built |
 | 2e | CI/CD with GitHub Actions and Workload Identity Federation | Built |
-| 3 | AWS spoke | Built, testing |
+| 3 | AWS spoke (see [docs/aws-runbook.md](docs/aws-runbook.md)) | Built and tested |
 | 4 | Azure spoke | Planned |
-| 5 | On-prem simulation (BIND9 + HA VPN), see [docs/onprem-runbook.md](docs/onprem-runbook.md) | Built, testing |
-| 6 | VPN connectivity | Planned |
+| 5 | On-prem simulation (BIND9 + HA VPN), see [docs/onprem-runbook.md](docs/onprem-runbook.md) | Built and tested |
+| 6 | VPN connectivity (HA VPN with BGP) | Done for on-prem and AWS, Azure planned |
 | 7 | 4x4 resolution test matrix | Planned |
 | 8 | Failure testing (VPN down) | Planned |
 | 9 | Teardown | Planned |

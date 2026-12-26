@@ -49,5 +49,5 @@ Delete the IAM user and its access key in the AWS console when the lab ends.
 
 ## Known blockers seen in the lab
 
-- **Free plan blocks VPN gateways.** `ec2:CreateVpnGateway` failed with an explicit deny from a service control policy on a Free plan account. Upgrading to the Paid plan (credits are kept) lifts it.
+- **New AWS account experience blocks Site-to-Site VPN.** `ec2:CreateVpnGateway` and `ec2:CreateCustomerGateway` failed with an explicit deny from an AWS-managed service control policy. Upgrading from the Free to the Paid plan is a prerequisite but does **not** lift it. Site-to-Site VPN is on AWS's list of services unavailable until you choose **Settings > Projects > Actions > Explore advanced features** and activate them. Activation is irreversible, makes you the administrator of the AWS Organization, and removes the account's spend limit, so create an AWS Budget alert straight after. In the lab, credits ($100 Free Tier plus a $20 budget-setup credit) stayed intact after activation.
 - **GCP quota.** The default limit is 2 HA VPN gateways per region, so the AWS VPN shares the hub gateway used by on-prem (`enable_aws` needs `enable_onprem`).

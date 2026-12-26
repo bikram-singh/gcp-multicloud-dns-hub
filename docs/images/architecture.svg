@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 880" width="1400" height="880" font-family="Inter, Roboto, 'DejaVu Sans', Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2f5fc4"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="880" fill="#ffffff"/>
+
+  <text x="30" y="42" font-size="26" font-weight="700" fill="#1f2937">Cloud DNS as the hub: GCP, AWS, Azure and on-prem</text>
+  <text x="30" y="68" font-size="14" fill="#6b7280">Each environment owns one subdomain of gcpcloudhub.in. Every query is answered by its owner, found through the hub.</text>
+
+  <!-- GCP container -->
+  <rect x="30" y="95" width="720" height="585" rx="14" fill="#eef3fd" stroke="#4c7bd9" stroke-width="2"/>
+  <text x="50" y="122" font-size="16" font-weight="700" fill="#2f5fc4">GCP lab project (asia-south1)</text>
+
+  <!-- spokes -->
+  <rect x="50" y="150" width="190" height="95" rx="8" fill="#fff" stroke="#4c7bd9" stroke-width="1.5"/>
+  <text x="62" y="174" font-size="14" font-weight="700" fill="#1f2937">spoke-prod</text>
+  <text x="62" y="193" font-size="12.5" fill="#374151">10.10.10.0/24</text>
+  <text x="62" y="211" font-size="12.5" fill="#374151">holds no records</text>
+  <text x="62" y="229" font-size="12.5" fill="#374151">4 DNS peering zones</text>
+
+  <rect x="50" y="270" width="190" height="95" rx="8" fill="#fff" stroke="#4c7bd9" stroke-width="1.5"/>
+  <text x="62" y="294" font-size="14" font-weight="700" fill="#1f2937">spoke-dev</text>
+  <text x="62" y="313" font-size="12.5" fill="#374151">10.10.20.0/24</text>
+  <text x="62" y="331" font-size="12.5" fill="#374151">holds no records</text>
+  <text x="62" y="349" font-size="12.5" fill="#374151">4 DNS peering zones</text>
+
+  <line x1="242" y1="197" x2="288" y2="197" stroke="#2f5fc4" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="242" y1="317" x2="288" y2="317" stroke="#2f5fc4" stroke-width="2.5" marker-end="url(#arr)"/>
+  <text x="50" y="395" font-size="12.5" font-weight="700" fill="#2f5fc4">DNS peering</text>
+  <text x="50" y="413" font-size="12" fill="#374151">Spokes ask the hub for every</text>
+  <text x="50" y="429" font-size="12" fill="#374151">name. One place to manage DNS.</text>
+
+  <!-- hub -->
+  <rect x="290" y="140" width="440" height="525" rx="10" fill="#fff" stroke="#2f5fc4" stroke-width="2.5"/>
+  <text x="310" y="168" font-size="16" font-weight="700" fill="#1f2937">hub-vpc  10.10.0.0/24</text>
+
+  <rect x="310" y="182" width="400" height="52" rx="6" fill="#e8f0fe" stroke="#9db8ef"/>
+  <text x="322" y="204" font-size="13.5" font-weight="700" fill="#1f2937">Private zone  gcp.gcpcloudhub.in</text>
+  <text x="322" y="224" font-size="12.5" fill="#374151">app1 = 10.10.0.50, app2 = 10.10.0.51</text>
+
+  <rect x="310" y="244" width="400" height="52" rx="6" fill="#e8f0fe" stroke="#9db8ef"/>
+  <text x="322" y="266" font-size="13.5" font-weight="700" fill="#1f2937">Inbound server policy</text>
+  <text x="322" y="286" font-size="12.5" fill="#374151">resolver 10.10.0.3, asked by AWS and on-prem BIND</text>
+
+  <rect x="310" y="306" width="400" height="108" rx="6" fill="#e8f0fe" stroke="#9db8ef"/>
+  <text x="322" y="328" font-size="13.5" font-weight="700" fill="#1f2937">Outbound forwarding zones</text>
+  <text x="322" y="349" font-size="12.5" fill="#374151">fwd-onprem:  onprem.  →  10.10.0.60 (proxy)</text>
+  <text x="322" y="369" font-size="12.5" fill="#374151">fwd-aws:  aws.  →  10.20.1.10</text>
+  <text x="322" y="389" font-size="12.5" fill="#9ca3af">fwd-azure:  azure.  →  planned</text>
+
+  <rect x="310" y="424" width="400" height="52" rx="6" fill="#e8f0fe" stroke="#9db8ef"/>
+  <text x="322" y="446" font-size="13.5" font-weight="700" fill="#1f2937">Response policy + DNS query logging</text>
+  <text x="322" y="466" font-size="12.5" fill="#374151">sinkhole: evil.example.com returns 0.0.0.0</text>
+
+  <rect x="310" y="486" width="400" height="52" rx="6" fill="#fff8e1" stroke="#e0b94a"/>
+  <text x="322" y="508" font-size="13.5" font-weight="700" fill="#1f2937">hub-dns-proxy  10.10.0.60  (lab only)</text>
+  <text x="322" y="528" font-size="12.5" fill="#374151">needed only because simulated on-prem is itself a VPC</text>
+
+  <rect x="310" y="548" width="400" height="100" rx="6" fill="#dbe7fd" stroke="#4c7bd9" stroke-width="1.5"/>
+  <text x="322" y="570" font-size="13.5" font-weight="700" fill="#1f2937">hub-ha-vpn  (HA VPN gateway + Cloud Routers)</text>
+  <text x="322" y="591" font-size="12.5" fill="#374151">interface 0 to on-prem, interface 1 to AWS</text>
+  <text x="322" y="611" font-size="12.5" fill="#374151">advertises 10.10.0.0/24 and 35.199.192.0/19</text>
+  <text x="322" y="631" font-size="12.5" fill="#374151">(the range Cloud DNS forwards from)</text>
+
+  <!-- tunnel trunk -->
+  <line x1="710" y1="598" x2="765" y2="598" stroke="#111827" stroke-width="3.5"/>
+  <line x1="765" y1="175" x2="765" y2="670" stroke="#111827" stroke-width="3.5"/>
+  <line x1="765" y1="175" x2="918" y2="175" stroke="#111827" stroke-width="3.5"/>
+  <line x1="765" y1="465" x2="918" y2="465" stroke="#111827" stroke-width="3.5"/>
+  <line x1="765" y1="670" x2="918" y2="670" stroke="#6b7280" stroke-width="3.5" stroke-dasharray="9 6"/>
+  <circle cx="765" cy="598" r="5" fill="#111827"/>
+  <circle cx="765" cy="175" r="5" fill="#111827"/>
+  <circle cx="765" cy="465" r="5" fill="#111827"/>
+  <circle cx="765" cy="670" r="5" fill="#6b7280"/>
+
+  <text x="775" y="125" font-size="12" font-weight="700" fill="#111827">IPsec IKEv2 + BGP</text>
+  <text x="775" y="141" font-size="12" fill="#374151">interface 1</text>
+  <text x="775" y="157" font-size="12" fill="#374151">AS 64516 to 64512</text>
+
+  <text x="775" y="415" font-size="12" font-weight="700" fill="#111827">IPsec IKEv2 + BGP</text>
+  <text x="775" y="431" font-size="12" fill="#374151">interface 0</text>
+  <text x="775" y="447" font-size="12" fill="#374151">AS 64514 to 64515</text>
+
+  <text x="775" y="635" font-size="12" font-weight="700" fill="#6b7280">planned</text>
+  <text x="775" y="651" font-size="12" fill="#6b7280">VPN + BGP</text>
+
+  <!-- AWS -->
+  <rect x="900" y="95" width="470" height="250" rx="14" fill="#fff4e5" stroke="#e8912d" stroke-width="2"/>
+  <text x="920" y="122" font-size="16" font-weight="700" fill="#b45f06">AWS  10.20.0.0/16  (ap-south-1)</text>
+  <rect x="920" y="140" width="190" height="75" rx="8" fill="#fff" stroke="#e8912d" stroke-width="1.5"/>
+  <text x="932" y="162" font-size="13.5" font-weight="700" fill="#1f2937">Virtual private gateway</text>
+  <text x="932" y="182" font-size="12.5" fill="#374151">ASN 64512</text>
+  <text x="932" y="200" font-size="12.5" fill="#374151">customer gateway = hub IP</text>
+  <rect x="1130" y="140" width="220" height="75" rx="8" fill="#fff" stroke="#e8912d" stroke-width="1.5"/>
+  <text x="1142" y="162" font-size="13.5" font-weight="700" fill="#1f2937">aws-dns  (EC2, BIND9)</text>
+  <text x="1142" y="182" font-size="12.5" fill="#374151">10.20.1.10</text>
+  <text x="1142" y="200" font-size="12.5" fill="#374151">web 10.20.1.20, api 10.20.1.21</text>
+  <rect x="920" y="228" width="430" height="102" rx="8" fill="#fff" stroke="#f1c27d"/>
+  <text x="932" y="250" font-size="12.5" fill="#374151">Authoritative for aws.gcpcloudhub.in</text>
+  <text x="932" y="270" font-size="12.5" fill="#374151">Forwards gcp. onprem. azure. to the hub, 10.10.0.3</text>
+  <text x="932" y="290" font-size="12.5" fill="#374151">Security group: DNS from 35.199.192.0/19 and the hub</text>
+  <text x="932" y="310" font-size="12.5" fill="#374151">Access by SSM Session Manager, no SSH, no keys</text>
+
+  <!-- On-prem -->
+  <rect x="900" y="370" width="470" height="190" rx="14" fill="#eef7ee" stroke="#5b9a5b" stroke-width="2"/>
+  <text x="920" y="397" font-size="16" font-weight="700" fill="#2e6b2e">On-prem (simulated)  10.40.1.0/24</text>
+  <rect x="920" y="412" width="430" height="75" rx="8" fill="#fff" stroke="#5b9a5b" stroke-width="1.5"/>
+  <text x="932" y="434" font-size="13.5" font-weight="700" fill="#1f2937">onprem-dns  (BIND9)  10.40.1.10</text>
+  <text x="932" y="454" font-size="12.5" fill="#374151">db 10.40.1.20, erp 10.40.1.21</text>
+  <text x="932" y="472" font-size="12.5" fill="#374151">Cloud Router ASN 64515</text>
+  <text x="920" y="512" font-size="12.5" fill="#374151">Authoritative for onprem.gcpcloudhub.in</text>
+  <text x="920" y="532" font-size="12.5" fill="#374151">Forwards gcp. aws. azure. to the hub, 10.10.0.3</text>
+
+  <!-- Azure planned -->
+  <rect x="900" y="585" width="470" height="170" rx="14" fill="#f5f5f5" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="10 6"/>
+  <text x="920" y="612" font-size="16" font-weight="700" fill="#6b7280">Azure  10.30.0.0/16  (planned)</text>
+  <text x="920" y="645" font-size="12.5" fill="#6b7280">VPN gateway with BGP to the hub</text>
+  <text x="920" y="665" font-size="12.5" fill="#6b7280">DNS server VM, authoritative for azure.gcpcloudhub.in</text>
+  <text x="920" y="685" font-size="12.5" fill="#6b7280">Forwards gcp. aws. onprem. to the hub, 10.10.0.3</text>
+
+  <!-- Public DNS -->
+  <rect x="30" y="705" width="720" height="150" rx="12" fill="#f7f0fb" stroke="#8e5bb5" stroke-width="2"/>
+  <text x="50" y="732" font-size="16" font-weight="700" fill="#6a3d8f">Public DNS (internet side, permanent project)</text>
+  <text x="50" y="757" font-size="13" fill="#374151">Public zone gcpcloudhub.in on Cloud DNS. Registrar: Hostinger, nameservers point to Cloud DNS.</text>
+  <text x="50" y="779" font-size="13" fill="#374151">gcp. is delegated to the lab's public zone, which gives split-horizon:</text>
+  <text x="50" y="803" font-size="13" font-weight="700" fill="#1f2937">app1.gcp.gcpcloudhub.in</text>
+  <text x="50" y="823" font-size="13" fill="#374151">from the internet: 203.0.113.10  |  from inside the VPCs: 10.10.0.50</text>
+  <text x="50" y="843" font-size="12" fill="#6b7280">Private zones sit at subdomain level only, never at the apex, so the public domain is never shadowed.</text>
+
+  <!-- legend -->
+  <rect x="900" y="775" width="470" height="80" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+  <line x1="920" y1="800" x2="970" y2="800" stroke="#111827" stroke-width="3.5"/>
+  <text x="982" y="804" font-size="12.5" fill="#374151">built and tested</text>
+  <line x1="1110" y1="800" x2="1160" y2="800" stroke="#6b7280" stroke-width="3.5" stroke-dasharray="9 6"/>
+  <text x="1172" y="804" font-size="12.5" fill="#374151">planned</text>
+  <text x="920" y="830" font-size="12" fill="#6b7280">github.com/bikram-singh/gcp-multicloud-dns-hub</text>
+</svg>
