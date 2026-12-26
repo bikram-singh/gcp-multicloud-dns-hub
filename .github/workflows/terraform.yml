@@ -1,10 +1,16 @@
 name: terraform
 
+# Keyless CI: GitHub issues a short-lived OIDC token, and GCP, AWS and Azure each trade it for temporary credentials.
+# Two identities per cloud:
+#   plan  = read-only. Used on pull requests and for manual plans.
+#   apply = write access. Only reachable from the "lab-apply" environment, which needs a human approval.
+# This repository is public, so job logs are public too. The workflow prints a short summary, never the raw plan.
+
 on:
   pull_request:
     paths:
       - "terraform/**"
-      - ".github/workflows/terraform.yml"
+      - ".github/**"
   workflow_dispatch:
     inputs:
       action:
@@ -15,10 +21,14 @@ on:
           - apply
           - destroy
         default: plan
+      confirm:
+        description: "Only for destroy: type destroy-lab"
+        type: string
+        required: false
 
 permissions:
   contents: read
-  id-token: write # needed for keyless auth to GCP (Workload Identity Federation)
+  id-token: write # lets the job ask GitHub for an OIDC token
 
 concurrency:
   group: terraform-lab
@@ -29,68 +39,114 @@ env:
   TF_IN_AUTOMATION: "true"
 
 jobs:
-  terraform:
+  plan:
+    name: plan (read-only identities)
+    # Pull requests from forks get no OIDC token, so only same-repository pull requests run.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: google-github-actions/auth@v2
+      - uses: ./.github/actions/lab-setup
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_TF_SA }}
-
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.9.8
-
-      # backend.tf and terraform.tfvars are git-ignored, so CI rebuilds them from repo variables.
-      - name: Write backend config and tfvars
-        working-directory: ${{ env.TF_DIR }}
-        env:
-          STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
-          TFVARS_LAB: ${{ vars.TFVARS_LAB }}
-        run: |
-          cat > backend.tf <<EOF
-          terraform {
-            backend "gcs" {
-              bucket = "${STATE_BUCKET}"
-              prefix = "multicloud-dns-hub/lab"
-            }
-          }
-          EOF
-          printf '%s\n' "${TFVARS_LAB}" > terraform.tfvars
+          gcp_wif_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          gcp_service_account: ${{ secrets.GCP_TF_PLAN_SA }}
+          aws_role_arn: ${{ secrets.AWS_ROLE_PLAN }}
+          azure_client_id: ${{ secrets.AZURE_CLIENT_ID_PLAN }}
+          azure_tenant_id: ${{ secrets.AZURE_TENANT_ID }}
+          azure_subscription_id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          state_bucket: ${{ secrets.TF_STATE_BUCKET }}
+          tfvars: ${{ secrets.TFVARS_LAB }}
 
       - name: Format check
         run: terraform fmt -check -recursive
         working-directory: terraform
-
-      - name: Init
-        run: terraform init -input=false
-        working-directory: ${{ env.TF_DIR }}
 
       - name: Validate
         run: terraform validate
         working-directory: ${{ env.TF_DIR }}
 
       - name: Plan
-        if: github.event_name == 'pull_request' || inputs.action == 'plan' || inputs.action == 'apply'
         working-directory: ${{ env.TF_DIR }}
+        env:
+          ACTION: ${{ inputs.action }}
         run: |
-          terraform plan -input=false -no-color -out=tfplan | tee plan.txt
-          {
-            echo '### Terraform plan'
-            echo '```'
-            tail -n 80 plan.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          args=(-input=false -no-color -lock=false -out=tfplan)
+          if [ "${ACTION:-plan}" = "destroy" ]; then args+=(-destroy); fi
+          if ! terraform plan "${args[@]}" > plan.txt 2>&1; then
+            echo "Plan failed. Last lines of the output:"
+            tail -n 40 plan.txt
+            exit 1
+          fi
+          terraform show -json tfplan > plan.json
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d = json.load(open("plan.json"))
+          rows = []
+          for c in d.get("resource_changes", []):
+              acts = c["change"]["actions"]
+              if acts in (["no-op"], ["read"]):
+                  continue
+              rows.append((c["address"], "+".join(acts)))
+          counts = {}
+          for _, a in rows:
+              counts[a] = counts.get(a, 0) + 1
+          print("### Terraform plan")
+          print()
+          if not rows:
+              print("No changes. The real lab matches the code.")
+          else:
+              print(", ".join("%d %s" % (n, a) for a, n in sorted(counts.items())))
+              print()
+              print("| Resource | Action |")
+              print("|---|---|")
+              for addr, a in rows:
+                  print("| `%s` | %s |" % (addr, a))
+          PY
+          cat "$GITHUB_STEP_SUMMARY" | tail -n 40
 
-      # Apply and destroy only run on main, and only when started by hand.
-      - name: Apply
-        if: github.event_name == 'workflow_dispatch' && inputs.action == 'apply' && github.ref == 'refs/heads/main'
-        working-directory: ${{ env.TF_DIR }}
-        run: terraform apply -input=false -auto-approve tfplan
+  apply:
+    name: ${{ inputs.action }} (needs approval)
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' && inputs.action != 'plan' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The environment holds the approval rule. The write identities only trust tokens from this environment.
+    environment: lab-apply
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Destroy
-        if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy' && github.ref == 'refs/heads/main'
+      - uses: ./.github/actions/lab-setup
+        with:
+          gcp_wif_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          gcp_service_account: ${{ secrets.GCP_TF_SA }}
+          aws_role_arn: ${{ secrets.AWS_ROLE_APPLY }}
+          azure_client_id: ${{ secrets.AZURE_CLIENT_ID_APPLY }}
+          azure_tenant_id: ${{ secrets.AZURE_TENANT_ID }}
+          azure_subscription_id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          state_bucket: ${{ secrets.TF_STATE_BUCKET }}
+          tfvars: ${{ secrets.TFVARS_LAB }}
+
+      - name: ${{ inputs.action }}
         working-directory: ${{ env.TF_DIR }}
-        run: terraform destroy -input=false -auto-approve
+        env:
+          ACTION: ${{ inputs.action }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [ "$ACTION" = "destroy" ]; then
+            if [ "$CONFIRM" != "destroy-lab" ]; then
+              echo "A destroy needs the word destroy-lab in the confirm box."
+              exit 1
+            fi
+            cmd=destroy
+          else
+            cmd=apply
+          fi
+          set +e
+          terraform "$cmd" -input=false -no-color -auto-approve > run.txt 2>&1
+          rc=$?
+          set -e
+          grep -E "^(Apply|Destroy) complete" run.txt || true
+          if [ "$rc" -ne 0 ]; then
+            grep -E -A6 "Error:" run.txt | head -n 60 || true
+            exit "$rc"
+          fi

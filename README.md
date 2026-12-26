@@ -115,15 +115,13 @@ Then follow [docs/gcp-test-runbook.md](docs/gcp-test-runbook.md). For the public
 
 ## CI/CD
 
-The workflow plans on every pull request that touches `terraform/`, and runs plan, apply or destroy by hand from the Actions tab (apply and destroy only on `main`). It authenticates to GCP with Workload Identity Federation, so there are no stored keys.
+GitHub Actions runs Terraform against GCP, AWS and Azure with **no stored keys**. Each cloud trusts a short-lived OIDC token from GitHub, limited to this repository.
 
-One-time setup:
+- Pull requests that touch `terraform/` get a plan from **read-only** identities.
+- Apply and destroy run only by hand from `main`, and only after a human approves the `lab-apply` environment.
+- Logs of a public repository are public, so the workflow prints a short summary and masks account IDs and IPs.
 
-```bash
-bash scripts/bootstrap-gcp-cicd.sh <PROJECT_ID>
-```
-
-The script prints four repository variables to create in GitHub: `GCP_WIF_PROVIDER`, `GCP_TF_SA`, `TF_STATE_BUCKET` and `TFVARS_LAB`. Local runs and CI use the same state bucket.
+One-time setup is in [docs/cicd-runbook.md](docs/cicd-runbook.md).
 
 ## Cost warning
 
@@ -132,7 +130,7 @@ These resources bill by the hour even when idle: VPN gateways and tunnels, Route
 ## Security
 
 - No keys in the repo. State lives in a GCS bucket. `*.tfvars`, `backend.tf` and credential files are git-ignored.
-- CI authenticates with OIDC and Workload Identity Federation, limited to this repository.
+- CI authenticates to GCP, AWS and Azure with OIDC, limited to this repository. Writes need an approval.
 - Test VMs have no public IP and are reached through Identity-Aware Proxy.
 - Delete any local AWS access keys when the lab ends.
 

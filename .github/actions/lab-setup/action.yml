@@ -1,0 +1,77 @@
+name: lab-setup
+description: Keyless login to GCP, AWS and Azure (OIDC), then terraform init against the shared GCS state.
+
+inputs:
+  gcp_wif_provider: { description: "Workload Identity provider path", required: true }
+  gcp_service_account: { description: "Service account to impersonate", required: true }
+  aws_role_arn: { description: "IAM role to assume with the GitHub OIDC token", required: true }
+  aws_region: { description: "AWS region", required: false, default: "ap-south-1" }
+  azure_client_id: { description: "Entra app (client) ID with a federated credential", required: true }
+  azure_tenant_id: { description: "Entra tenant ID", required: true }
+  azure_subscription_id: { description: "Azure subscription ID", required: true }
+  state_bucket: { description: "GCS bucket that holds the Terraform state", required: true }
+  tfvars: { description: "Full contents of terraform.tfvars", required: true }
+  tf_dir: { description: "Terraform working directory", required: false, default: "terraform/envs/lab" }
+
+runs:
+  using: composite
+  steps:
+    # Public repository means public logs. Mask every account-specific value before anything can print it.
+    - name: Mask account-specific values
+      shell: bash
+      env:
+        AZ_SUB: ${{ inputs.azure_subscription_id }}
+        AZ_TENANT: ${{ inputs.azure_tenant_id }}
+        AZ_CLIENT: ${{ inputs.azure_client_id }}
+        TFVARS: ${{ inputs.tfvars }}
+      run: |
+        for v in "$AZ_SUB" "$AZ_TENANT" "$AZ_CLIENT"; do
+          [ -n "$v" ] && echo "::add-mask::$v"
+        done
+        printf '%s\n' "$TFVARS" | grep -oE '[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?|[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}' | sort -u | while read -r v; do
+          echo "::add-mask::$v"
+        done
+
+    - uses: google-github-actions/auth@v2
+      with:
+        workload_identity_provider: ${{ inputs.gcp_wif_provider }}
+        service_account: ${{ inputs.gcp_service_account }}
+
+    - uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ inputs.aws_role_arn }}
+        aws-region: ${{ inputs.aws_region }}
+
+    - uses: azure/login@v2
+      with:
+        client-id: ${{ inputs.azure_client_id }}
+        tenant-id: ${{ inputs.azure_tenant_id }}
+        subscription-id: ${{ inputs.azure_subscription_id }}
+
+    - uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: "~> 1.9"
+        terraform_wrapper: false
+
+    # backend.tf and terraform.tfvars are git-ignored, so CI rebuilds them from secrets.
+    - name: Write backend config and tfvars
+      shell: bash
+      working-directory: ${{ inputs.tf_dir }}
+      env:
+        STATE_BUCKET: ${{ inputs.state_bucket }}
+        TFVARS: ${{ inputs.tfvars }}
+      run: |
+        cat > backend.tf <<TF
+        terraform {
+          backend "gcs" {
+            bucket = "${STATE_BUCKET}"
+            prefix = "multicloud-dns-hub/lab"
+          }
+        }
+        TF
+        printf '%s\n' "$TFVARS" > terraform.tfvars
+
+    - name: Init
+      shell: bash
+      working-directory: ${{ inputs.tf_dir }}
+      run: terraform init -input=false -no-color > init.txt 2>&1 || { tail -n 30 init.txt; exit 1; }
