@@ -26,8 +26,10 @@ provider "aws" {
 provider "azurerm" {
   features {}
 
-  subscription_id            = var.enable_azure ? var.azure_subscription_id : "00000000-0000-0000-0000-000000000000"
-  skip_provider_registration = !var.enable_azure
+  subscription_id = var.enable_azure ? var.azure_subscription_id : "00000000-0000-0000-0000-000000000000"
+  # Registering ~50 resource providers at once fails from Cloud Shell, and this lab only needs
+  # Microsoft.Network and Microsoft.Compute, which are registered once with the az CLI.
+  skip_provider_registration = true
 
   tenant_id     = var.enable_azure ? null : "00000000-0000-0000-0000-000000000000"
   client_id     = var.enable_azure ? null : "00000000-0000-0000-0000-000000000000"

@@ -153,5 +153,11 @@ resource "aws_instance" "dns" {
 
   tags = { Name = "aws-dns" }
 
+  # The SSM parameter always points at the newest Ubuntu image. Without this, every new
+  # image Canonical publishes would make Terraform destroy and rebuild the running server.
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   depends_on = [aws_internet_gateway.this]
 }
