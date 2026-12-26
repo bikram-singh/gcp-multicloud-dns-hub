@@ -155,7 +155,7 @@ resource "terraform_data" "aws_needs_onprem" {
 
   lifecycle {
     precondition {
-      condition     = false
+      condition     = var.enable_onprem
       error_message = "enable_aws needs enable_onprem = true, because both VPNs share the hub HA VPN gateway (quota: 2 gateways per region)."
     }
   }
