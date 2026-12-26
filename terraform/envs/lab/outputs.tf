@@ -57,3 +57,17 @@ output "azure_resource_group" {
 output "azure_vpn_status_command" {
   value = var.enable_azure ? module.azure[0].vpn_status_command : ""
 }
+
+output "dashboard_url" {
+  description = "Open this in your browser (HTTP only, restricted to dashboard_allowed_cidrs)."
+  value       = var.enable_dashboard ? module.dashboard[0].url : ""
+}
+
+output "dashboard_ip_url" {
+  description = "The same page by IP address."
+  value       = var.enable_dashboard ? module.dashboard[0].ip_url : ""
+}
+
+output "dashboard_ssh_command" {
+  value = var.enable_dashboard ? module.dashboard[0].ssh_command : ""
+}

@@ -43,3 +43,26 @@ ${name} IN A ${ip}
 ZONE
 
 named-checkconf && systemctl enable --now named && systemctl restart named
+%{ if enable_app_page ~}
+
+# Tiny web page that tells the dashboard which machine answered (port 80, private networks only).
+command -v python3 >/dev/null || apt-get install -y python3
+mkdir -p /opt/node-app
+cat > /opt/node-app/node_app.py <<'PYEOF'
+${app_py}
+PYEOF
+cat > /etc/systemd/system/node-app.service <<'UNIT'
+[Unit]
+Description=Page that shows which environment answered
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/node-app/node_app.py --cloud ${app_cloud} --label "${app_label}" --vm-name ${app_vm} --note "${app_note}" --port 80
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now node-app
+%{ endif ~}

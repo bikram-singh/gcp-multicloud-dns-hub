@@ -144,6 +144,7 @@ module "onprem" {
   hub_dns_forwarder_ip = var.hub_dns_forwarder_ip
   dns_vm_ip            = var.onprem_dns_ip
   vpn_tunnels          = var.onprem_vpn_tunnels
+  enable_app_page      = var.enable_dashboard
 
   depends_on = [module.gcp_hub]
 }
@@ -163,6 +164,7 @@ module "aws" {
   hub_dns_forwarder_ip = var.hub_dns_forwarder_ip
   dns_vm_ip            = var.aws_dns_ip
   aws_az               = "${var.aws_region}a"
+  enable_app_page      = var.enable_dashboard
 
   # The default quota is 2 HA VPN gateways per region, so AWS shares the hub gateway
   # that the on-prem module creates (AWS uses interface 1, on-prem uses interface 0).
@@ -199,6 +201,7 @@ module "azure" {
   dns_vm_ip            = var.azure_dns_ip
   location             = var.azure_location
   vm_size              = var.azure_vm_size
+  enable_app_page      = var.enable_dashboard
 
   # Shares the hub HA VPN gateway with on-prem (Azure and on-prem both use interface 0,
   # with different peer IPs; AWS uses interface 1).
@@ -219,6 +222,50 @@ resource "terraform_data" "azure_checks" {
     precondition {
       condition     = var.azure_subscription_id != ""
       error_message = "Set azure_subscription_id when enable_azure = true."
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# One-URL dashboard: a VM in the hub that finds every environment by name
+# ---------------------------------------------------------------------------
+module "dashboard" {
+  count  = var.enable_dashboard ? 1 : 0
+  source = "../../modules/dashboard"
+
+  project_id = var.project_id
+  region     = var.region
+  zone       = var.zone
+  domain     = var.domain
+
+  network_name          = module.gcp_hub.network_name
+  subnet_id             = module.gcp_hub.subnet_id
+  allowed_source_ranges = var.dashboard_allowed_cidrs
+  enabled_envs = concat(
+    ["gcp"],
+    var.enable_aws ? ["aws"] : [],
+    var.enable_azure ? ["azure"] : [],
+    var.enable_onprem ? ["onprem"] : []
+  )
+
+  private_zone_name     = module.gcp_hub.gcp_private_zone_name
+  private_zone_dns_name = module.gcp_hub.gcp_private_zone
+
+  # Public name dashboard.gcp.<domain>, in the lab's public zone (skipped when there is none).
+  public_zone_name    = module.gcp_hub.public_zone_name
+  public_zone_project = module.gcp_hub.public_zone_project
+  public_record_name  = "dashboard.gcp.${var.domain}."
+
+  depends_on = [module.gcp_hub]
+}
+
+resource "terraform_data" "dashboard_checks" {
+  count = var.enable_dashboard ? 1 : 0
+
+  lifecycle {
+    precondition {
+      condition     = length(var.dashboard_allowed_cidrs) > 0
+      error_message = "Set dashboard_allowed_cidrs to your own public IP, for example [\"203.0.113.7/32\"]."
     }
   }
 }

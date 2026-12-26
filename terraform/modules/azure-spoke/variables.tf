@@ -137,3 +137,9 @@ variable "hub_vpn_interface" {
   type        = number
   default     = 0
 }
+
+variable "enable_app_page" {
+  description = "Run a tiny web page on the DNS server (port 80, private networks only) and add an app record, so the dashboard can show which machine answered."
+  type        = bool
+  default     = false
+}

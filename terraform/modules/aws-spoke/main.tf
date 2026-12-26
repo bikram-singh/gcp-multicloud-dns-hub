@@ -4,6 +4,9 @@
 locals {
   aws_domain      = "${var.aws_subdomain}.${var.domain}"
   forward_domains = [for s in var.forward_subdomains : "${s}.${var.domain}"]
+
+  # With the app page enabled, app.<aws domain> points at this server itself.
+  zone_records = merge(var.records, var.enable_app_page ? { app = var.dns_vm_ip } : {})
 }
 
 # ---------------------------------------------------------------------------
@@ -69,6 +72,17 @@ resource "aws_security_group" "dns" {
     to_port     = 53
     protocol    = "tcp"
     cidr_blocks = [var.cloud_dns_source_range, "10.10.0.0/16", var.vpc_cidr]
+  }
+
+  dynamic "ingress" {
+    for_each = var.enable_app_page ? [1] : []
+    content {
+      description = "Dashboard page from the hub network"
+      from_port   = 80
+      to_port     = 80
+      protocol    = "tcp"
+      cidr_blocks = ["10.10.0.0/16"]
+    }
   }
 
   ingress {
@@ -137,7 +151,13 @@ resource "aws_instance" "dns" {
     forward_domains  = local.forward_domains
     hub_forwarder_ip = var.hub_dns_forwarder_ip
     dns_vm_ip        = var.dns_vm_ip
-    records          = var.records
+    records          = local.zone_records
+    enable_app_page  = var.enable_app_page
+    app_py           = file("${path.module}/../app-assets/node_app.py")
+    app_cloud        = "aws"
+    app_label        = "AWS"
+    app_vm           = "aws-dns"
+    app_note         = "EC2 instance in an AWS VPC, reached over Site-to-Site VPN"
   })
   user_data_replace_on_change = true
 

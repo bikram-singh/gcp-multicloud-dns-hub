@@ -199,3 +199,22 @@ variable "azure_vm_size" {
   type        = string
   default     = "Standard_B1s"
 }
+
+# --- One-URL dashboard -----------------------------------------------------
+
+variable "enable_dashboard" {
+  description = "Build the one-URL dashboard: a VM in the hub, a tiny page on each DNS server, and app.<env> records. The AWS, Azure and on-prem DNS servers are rebuilt once to add the page."
+  type        = bool
+  default     = false
+}
+
+variable "dashboard_allowed_cidrs" {
+  description = "Public IP ranges allowed to open the dashboard, for example your own address as x.x.x.x/32. The page has no login, so never use 0.0.0.0/0."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = !contains(var.dashboard_allowed_cidrs, "0.0.0.0/0") && alltrue([for c in var.dashboard_allowed_cidrs : can(cidrnetmask(c))])
+    error_message = "Use valid IPv4 ranges such as 203.0.113.7/32, and not 0.0.0.0/0."
+  }
+}

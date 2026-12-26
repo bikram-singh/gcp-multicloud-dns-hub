@@ -1,6 +1,9 @@
 locals {
   azure_domain    = "${var.azure_subdomain}.${var.domain}"
   forward_domains = [for s in var.forward_subdomains : "${s}.${var.domain}"]
+
+  # With the app page enabled, app.<azure domain> points at this server itself.
+  zone_records = merge(var.records, var.enable_app_page ? { app = var.dns_vm_ip } : {})
 }
 
 # ---------------------------------------------------------------------------
@@ -64,6 +67,21 @@ resource "azurerm_network_security_group" "dns" {
     destination_port_range     = "53"
     source_address_prefixes    = [var.cloud_dns_source_range, "10.0.0.0/8"]
     destination_address_prefix = "*"
+  }
+
+  dynamic "security_rule" {
+    for_each = var.enable_app_page ? [1] : []
+    content {
+      name                       = "allow-app-page-from-hub"
+      priority                   = 120
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Tcp"
+      source_port_range          = "*"
+      destination_port_range     = "80"
+      source_address_prefix      = "10.10.0.0/16"
+      destination_address_prefix = "*"
+    }
   }
 
   security_rule {
@@ -149,6 +167,12 @@ resource "azurerm_linux_virtual_machine" "dns" {
     forward_domains  = local.forward_domains
     hub_forwarder_ip = var.hub_dns_forwarder_ip
     dns_vm_ip        = var.dns_vm_ip
-    records          = var.records
+    records          = local.zone_records
+    enable_app_page  = var.enable_app_page
+    app_py           = file("${path.module}/../app-assets/node_app.py")
+    app_cloud        = "azure"
+    app_label        = "Azure"
+    app_vm           = "azure-dns"
+    app_note         = "Azure VM in a VNet, reached over a VPN gateway"
   }))
 }

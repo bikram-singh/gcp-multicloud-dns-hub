@@ -32,3 +32,18 @@ output "subnet_id" {
   description = "Hub subnet ID."
   value       = google_compute_subnetwork.hub.id
 }
+
+output "gcp_private_zone_name" {
+  description = "Resource name of the private zone for GCP-owned names."
+  value       = google_dns_managed_zone.gcp_private.name
+}
+
+output "public_zone_name" {
+  description = "Name of the public zone used for public records (empty when none is managed)."
+  value       = local.manage_public_records ? local.public_zone_name : ""
+}
+
+output "public_zone_project" {
+  description = "Project that holds the public zone."
+  value       = local.public_zone_project
+}

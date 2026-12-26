@@ -40,3 +40,8 @@ project_id = "your-gcp-project-id"
 # Needs enable_onprem = true. Log in first with: az login --use-device-code
 # enable_azure          = true
 # azure_subscription_id = "00000000-0000-0000-0000-000000000000"
+
+# --- One-URL dashboard. Opens a public page on port 80, for your own IP address only. ---
+# Rebuilds the AWS, Azure and on-prem DNS servers once, to add a tiny page to each.
+# enable_dashboard        = true
+# dashboard_allowed_cidrs = ["203.0.113.7/32"]   # your own public IP

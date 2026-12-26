@@ -3,6 +3,9 @@
 locals {
   onprem_domain   = "${var.onprem_subdomain}.${var.domain}"
   forward_domains = [for s in var.forward_subdomains : "${s}.${var.domain}"]
+
+  # With the app page enabled, app.<onprem domain> points at this server itself.
+  zone_records = merge(var.records, var.enable_app_page ? { app = var.dns_vm_ip } : {})
 }
 
 # ---------------------------------------------------------------------------
@@ -59,6 +62,24 @@ resource "google_compute_firewall" "allow_dns" {
   }
 }
 
+# The dashboard page, from the hub network only.
+resource "google_compute_firewall" "allow_app_page" {
+  count = var.enable_app_page ? 1 : 0
+
+  project   = var.project_id
+  name      = "${var.network_name}-allow-app-page"
+  network   = google_compute_network.onprem.name
+  direction = "INGRESS"
+
+  source_ranges = ["10.10.0.0/16"]
+  target_tags   = ["onprem-dns"]
+
+  allow {
+    protocol = "tcp"
+    ports    = ["80"]
+  }
+}
+
 resource "google_compute_firewall" "allow_icmp" {
   project   = var.project_id
   name      = "${var.network_name}-allow-icmp"
@@ -105,7 +126,13 @@ resource "google_compute_instance" "dns" {
     forward_domains  = local.forward_domains
     hub_forwarder_ip = var.hub_dns_forwarder_ip
     dns_vm_ip        = var.dns_vm_ip
-    records          = var.records
+    records          = local.zone_records
+    enable_app_page  = var.enable_app_page
+    app_py           = file("${path.module}/../app-assets/node_app.py")
+    app_cloud        = "gcp"
+    app_label        = "On-prem"
+    app_vm           = "onprem-dns"
+    app_note         = "Simulated data center: a separate network behind its own VPN"
   })
 
   depends_on = [google_compute_router_nat.onprem]

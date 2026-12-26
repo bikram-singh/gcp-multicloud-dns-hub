@@ -1,0 +1,34 @@
+#!/bin/bash
+# Installs the dashboard on a Debian VM in the hub VPC.
+for i in 1 2 3 4 5 6; do
+  apt-get update -y && apt-get install -y dnsutils python3 && break
+  sleep 20
+done
+
+mkdir -p /opt/dashboard
+cat > /opt/dashboard/node_app.py <<'PYEOF'
+${node_app_py}
+PYEOF
+cat > /opt/dashboard/dashboard.py <<'PYEOF'
+${dashboard_py}
+PYEOF
+cat > /opt/dashboard/dashboard.html <<'HTMLEOF'
+${dashboard_html}
+HTMLEOF
+
+cat > /etc/systemd/system/dashboard.service <<'UNIT'
+[Unit]
+Description=One DNS to resolve them all (dashboard)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/dashboard
+ExecStart=/usr/bin/python3 /opt/dashboard/dashboard.py --domain ${domain} --vm-name ${vm_name} --envs ${envs} --port 80
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable dashboard
+systemctl restart dashboard
