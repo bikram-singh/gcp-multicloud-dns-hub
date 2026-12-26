@@ -77,7 +77,7 @@ The `onprem-sim` module (VPC, BIND9 VM, HA VPN with BGP, hub DNS proxy) and `aws
 | 6 | VPN connectivity (HA VPN with BGP) | Done for on-prem, AWS and Azure |
 | 7 | 4x4 resolution test matrix | Done (every environment resolves all four namespaces) |
 | 8 | Failure testing (BGP to Azure down), see [docs/failure-test.md](docs/failure-test.md) | Done |
-| 9 | One-URL dashboard, see [docs/dashboard-runbook.md](docs/dashboard-runbook.md) | Built, being tested |
+| 9 | One-URL dashboard, see [docs/dashboard-runbook.md](docs/dashboard-runbook.md) | Done |
 | 10 | Teardown | Planned |
 
 ## Design notes

@@ -37,3 +37,27 @@ Single tunnel per gateway is a lab simplification. Production uses two.
 |---|---|
 | `01-bgp-off-azure-names-fail.png` | BGP to Azure switched off: tunnel still up, azure names fail, other names fine |
 | `02-bgp-on-restored.png` | BGP back on: all names resolve again |
+
+## One-URL dashboard
+
+The dashboard VM asks only for names (`app.<env>.gcpcloudhub.in`) through the Cloud DNS hub, then opens the page behind each name. Each page is served by a real VM in that environment.
+
+![All four environments reachable](dashboard/01-dashboard-all-green.png)
+
+### Try a name: the hub finds the owner
+
+An unknown name still proves the path: any answer, even NXDOMAIN, shows the hub asked the right owner.
+
+![GCP](dashboard/02-try-a-name-gcp.png)
+![AWS](dashboard/03-try-a-name-aws.png)
+![Azure](dashboard/04-try-a-name-azure.png)
+![On-prem](dashboard/05-try-a-name-onprem.png)
+
+### Failure test: Azure down, then restored
+
+Only the BGP session to Azure is disabled. The dashboard shows Azure as "No DNS answer" (3 of 4). After re-enabling BGP, all four are reachable again.
+
+![Disable BGP to Azure](dashboard/06-azure-down-command.png)
+![Azure down](dashboard/07-azure-down-dashboard.png)
+![Re-enable BGP to Azure](dashboard/08-azure-restore-command.png)
+![Azure restored](dashboard/09-azure-restored-dashboard.png)
